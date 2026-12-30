@@ -26,5 +26,5 @@ The versioned HTML file contains the game UI and physics simulation. `index.html
 Run the automated tests with Node.js:
 
 ```sh
-node tests/workshop-v023.cjs
+node tests/workshop-v024.cjs
 ```
