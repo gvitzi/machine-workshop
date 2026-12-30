@@ -1,4 +1,4 @@
-const fs=require('fs'),vm=require('vm'),assert=require('assert');const src=fs.readFileSync(require('path').join(__dirname,'../machine-workshop-v0.20.html'),'utf8').split('<script>')[1].split('</script>')[0];const context={console};vm.createContext(context);vm.runInContext(src.slice(0,src.indexOf('const $=id'))+'\nthis.api={PARTS,LEVELS,O,initWorld,stepWorld,packShare,unpackShare,validateSave};',context);const {PARTS,LEVELS,O,initWorld,stepWorld,packShare,unpackShare,validateSave}=context.api;
+const fs=require('fs'),vm=require('vm'),assert=require('assert');const src=fs.readFileSync(require('path').join(__dirname,'../machine-workshop-v0.20.html'),'utf8').split('<script>')[1].split('</script>')[0];const context={console};vm.createContext(context);vm.runInContext(src.slice(0,src.indexOf('const $=id'))+'\nthis.api={PARTS,LEVELS,O,initWorld,stepWorld,packShare,unpackShare,validateSave,resizeLength,partWidth,partSpec,pipeEdges,driveHub};',context);const {PARTS,LEVELS,O,initWorld,stepWorld,packShare,unpackShare,validateSave,resizeLength,partWidth,partSpec,pipeEdges,driveHub}=context.api;
 const o=(t,x,y,id,extra={})=>O(t,x,y,extra.a??0,{id,...extra}), run=(w,n=120)=>{for(let i=0;i<n;i++)stepWorld(w);return w}, get=(w,id)=>w.parts.find(p=>p.id===id);
 for(const level of LEVELS.filter(l=>l.stock)){const objects=[...level.fixed,...level.solution].map((p,i)=>({...p,id:p.id??'test'+i,powerTo:level.solutionWires?.[p.id]??p.powerTo}));const w=run(initWorld(objects),2400);assert(w.won,'Existing puzzle failed '+level.name)}
 console.log('All existing puzzle solutions passed');
@@ -13,3 +13,19 @@ w=run(initWorld([o('trampoline',450,300,'t'),o('ball',450,100,'b')]),130);assert
 w=initWorld([o('pipe',300,250,'p'),o('ball',250,250,'b')]);get(w,'b').vx=180;run(w,45);assert(get(w,'b').x>300&&get(w,'b').y<270);console.log('Straight pipe passed');
 w=initWorld([o('curvedpipe',300,250,'p'),o('ball',215,190,'b')]);get(w,'b').vx=220;run(w,120);assert(get(w,'b').y>300&&get(w,'b').x>240);console.log('Curved pipe passed');
 const save={name:'Test',levelName:'Free build',parts:[o('gear',100,100,1),o('generator',250,100,2),o('drivebelt',0,0,3,{nodes:[{id:1},{id:2}]}),...Object.keys(PARTS).filter(t=>!['gear','generator','drivebelt','cable','fuse'].includes(t)).map((t,i)=>o(t,400,200,i+4))]};const decoded=unpackShare(packShare(save));validateSave(decoded);assert(decoded.parts.length===save.parts.length);console.log('Save/share validation passed');
+
+const close=(a,b)=>assert(Math.abs(a-b)<1e-7, a+' != '+b);
+let part=o('ramp',400,240,1,{a:30});let resized={...part,...resizeLength(part,1,90)};assert.equal(partWidth(resized),310);
+close(part.x-Math.cos(Math.PI/6)*110,resized.x-Math.cos(Math.PI/6)*155);close(part.y-Math.sin(Math.PI/6)*110,resized.y-Math.sin(Math.PI/6)*155);
+part=o('brick',790,250,1);resized={...part,...resizeLength(part,1,400)};close(resized.x+partWidth(resized)/2,900);
+part=o('spring',350,240,1,{a:90});resized={...part,...resizeLength(part,-1,1000)};close(resized.y-partWidth(resized)/2,0);close(resized.y+partWidth(resized)/2,285);
+part=o('plank',450,300,1);resized={...part,...resizeLength(part,-1,-1000)};assert.equal(partWidth(resized),36);close(resized.x+partWidth(resized)/2,512.5);console.log('Resize anchor, rotated board limits and min length passed');
+w=run(initWorld([o('brick',450,300,'wall',{sizeW:400}),o('ball',600,100,'b')]),240);assert(get(w,'b').y<270);
+w=run(initWorld([o('plank',450,300,'plank',{sizeW:400}),o('ball',600,100,'b')]),240);assert(get(w,'b').y<290);
+const ray=pipeEdges(o('pipe',450,250,1,{sizeW:300}));close(ray[0][0].x,300);close(ray[0][1].x,600);
+close(driveHub(o('conveyor',450,250,1,{sizeW:300})).x,318);
+console.log('Resized wall/plank collisions, pipe and mechanical hub geometry passed');
+const sizedSave={name:'Resize',levelName:'Free build',parts:[o('ramp',450,200,1,{sizeW:280}),o('brick',400,300,2,{sizeW:220}),o('ball',400,100,3)]};
+let encoded=packShare(sizedSave);assert.equal(encoded.p[0].length,8);assert.equal(encoded.p[2].length,7);const roundtrip=unpackShare(encoded);assert.equal(roundtrip.parts[0].sizeW,280);assert.equal(roundtrip.parts[1].sizeW,220);
+assert.throws(()=>validateSave({...sizedSave,parts:[o('ball',450,250,1,{sizeW:100})]}));assert.throws(()=>validateSave({...sizedSave,parts:[o('ramp',450,250,1,{sizeW:999})]}));
+console.log('Resize save/share roundtrip and invalid lengths rejected');
