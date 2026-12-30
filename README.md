@@ -8,7 +8,7 @@ Machine Workshop is an original physics sandbox and puzzle game for curious buil
 
 ## Getting started
 
-1. Open the game and choose **Sandbox** or a puzzle.
+1. Open the game and choose **Free Build** or a puzzle.
 2. Add parts from the inventory. Drag them to move, rotate, or resize supported objects.
 3. Connect electrical plugs, mechanical drive belts and cables.
 4. Press Play to see your machine in action.
@@ -26,5 +26,5 @@ The versioned HTML file contains the game UI and physics simulation. `index.html
 Run the automated tests with Node.js:
 
 ```sh
-node tests/workshop-v021.cjs
+node tests/workshop-v022.cjs
 ```
