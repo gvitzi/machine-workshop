@@ -1,7 +1,7 @@
 /* Machine Workshop offline shell. Update APP and CACHE for each release.
    Install a complete new game before replacing the previous cache. */
-const APP='machine-workshop-v0.32.html';
-const CACHE='machine-workshop-pwa-v0.32';
+const APP='machine-workshop-v0.33.html';
+const CACHE='machine-workshop-pwa-v0.33';
 const SCOPE=new URL(self.registration.scope);
 const url=path=>new URL(path,SCOPE).href;
 const ASSETS=[APP,'manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png','audio/music.mp3','audio/cannon.mp3','audio/success.mp3','audio/metal.mp3','audio/switch.mp3','audio/fan.mp3','audio/motor.mp3'];

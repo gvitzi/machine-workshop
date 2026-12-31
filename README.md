@@ -26,8 +26,8 @@ The versioned HTML file contains the game UI and physics simulation. `index.html
 Run the automated tests with Node.js:
 
 ```sh
-node tests/workshop-v032.cjs
-node tests/pwa-v032.cjs
+node tests/workshop-v033.cjs
+node tests/pwa-v033.cjs
 ```
 
 ### Release channels
@@ -51,3 +51,9 @@ Run `node tests/settings-tabs-v031.cjs` and `node tests/scene-panes-v031.cjs` fo
 Promotes Alpha v0.32: toothed motor wheels, contextual item hints alongside scene hints, separate winch sprocket and cable drum, and open-front fans. Stable installation, saves and settings remain separate from Alpha.
 
 Run the current Stable tests with `for t in tests/*v032.cjs; do node "$t" || exit; done`.
+
+### Stable v0.33
+
+Promotes Alpha v0.33: the Version settings tab silently checks for a newer Stable version and shows an Upgrade button only when one exists. Offline or failed checks leave it hidden. Upgrades retain the existing confirmation and offline caching behavior.
+
+Run `node tests/version-upgrade-v033.cjs` for focused update checks.
