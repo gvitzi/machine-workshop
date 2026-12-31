@@ -17,14 +17,15 @@ Save and load machines on the same device, or share them with a link. In Setting
 
 ### Play offline
 
-Open Settings → Offline status. Once the green Ready checkmark appears, the game is cached for offline play. You can install it from your supported browser's menu. To check for an update, use **Reload latest version** in the offline status dialog while online.
+Open Settings → Offline status. Once the green Ready checkmark appears, the game is cached for offline play. Use Settings → Install app to install it in a supported browser. If no native prompt is available, the button opens platform-specific instructions. To check for an update, use **Reload latest version** in the offline status dialog while online.
 
 ## Development
 
-The versioned HTML file contains the game UI and physics simulation. `index.html` opens the current release, and `sw.js` manages offline assets.
+The versioned HTML file contains the game UI and physics simulation. `index.html` is an identical copy of the current release (including its canonical version link), so the PWA start URL serves the game without redirecting. For each release, update both HTML files and `sw.js`, which manages offline assets.
 
 Run the automated tests with Node.js:
 
 ```sh
-node tests/workshop-v025.cjs
+node tests/workshop-v027.cjs
+node tests/pwa-v027.cjs
 ```
