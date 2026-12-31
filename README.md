@@ -26,8 +26,8 @@ The versioned HTML file contains the game UI and physics simulation. `index.html
 Run the automated tests with Node.js:
 
 ```sh
-node tests/workshop-v033.cjs
-node tests/pwa-v033.cjs
+node tests/workshop-v034.cjs
+node tests/pwa-v034.cjs
 ```
 
 ### Release channels
@@ -57,3 +57,9 @@ Run the current Stable tests with `for t in tests/*v032.cjs; do node "$t" || exi
 Promotes Alpha v0.33: the Version settings tab silently checks for a newer Stable version and shows an Upgrade button only when one exists. Offline or failed checks leave it hidden. Upgrades retain the existing confirmation and offline caching behavior.
 
 Run `node tests/version-upgrade-v033.cjs` for focused update checks.
+
+### Stable v0.34
+
+Adds offline synthesized impact sounds for trampoline, spring and bumper, with existing FX volume and mute controls. New puzzles: Pinball playground (complete a bouncing two-pipe course) and Domino cascade (fill two gaps in a 16-domino chain to switch on a lamp). Existing saves and preferences remain compatible.
+
+Run `node tests/pinball-audio-v034.cjs` and `node tests/domino-cascade-v034.cjs` for focused checks.

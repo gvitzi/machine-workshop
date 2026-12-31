@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Machine Workshop v0.33</title>
+<title>Machine Workshop v0.34</title>
 <meta name="theme-color" content="#263d3e">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="canonical" href="./machine-workshop-v0.33.html">
+<link rel="canonical" href="./machine-workshop-v0.34.html">
 <script id="install-capture">
 // Capture the browser event before the main game initializes.
 window.workshopInstallPrompt=null;
@@ -826,6 +826,8 @@ const LEVELS=[
  {name:'Spring punch',mission:'Punch the steel ball off its platform and into the target.',stock:{boxing:1,plank:1},fixed:[O('ball',222,60,0,{fixed:true}),O('heavy',320,182,0,{fixed:true}),O('plank',320,210,0,{fixed:true}),floor(),O('goal',490,370,0,{fixed:true})],hint:'Place the glove just to the left of the steel ball, pointing right. The dropping marble should land on the red rear button.',solution:[O('boxing',250,180,0)]},
  {name:'Spark launch',mission:'Use the switched socket to activate the electric igniter and launch a marble.',stock:{igniter:1,plank:1},fixed:[O('cannon',250,180,0,{fixed:true}),O('ball',120,65,0,{fixed:true}),O('switch',120,260,0,{fixed:true,id:'spark-socket'}),floor(),O('goal',520,240,0,{fixed:true})],hint:'Place the igniter near the cannon’s little fuse and connect its plug to the switched socket. The marble activates the socket.',solution:[O('igniter',204,174,0,{powerTo:'spark-socket'})]},
  {name:'Fuse relay',mission:'Connect a fuse cord between the candle and the cartoon cannon.',stock:{fuse:1},fixed:[O('candle',90,270,0,{fixed:true,id:'relay-candle'}),O('cannon',250,180,0,{fixed:true,id:'relay-cannon'}),floor(),O('goal',520,240,0,{fixed:true})],hint:'Choose Fuse cord, tap the candle, then tap the cannon. Watch the spark travel along the cord when you run the machine.',solution:[O('fuse',0,0,0,{nodes:[{id:'relay-candle'},{id:'relay-cannon'}]})]},
+ {name:'Pinball playground',mission:'Complete the pinball track and bounce the marble through the pipes into the target.',stock:{spring:1,bumper:2,plank:1,trampoline:1},fixed:[O('ball',230,40,0,{fixed:true}),O('pipe',230,120,90,{fixed:true}),O('bumper',209,260,0,{fixed:true}),O('bumper',325,100,0,{fixed:true}),O('bumper',720,155,0,{fixed:true}),O('spring',110,385,-45,{fixed:true}),O('trampoline',640,408,-25,{fixed:true,sizeW:155}),O('curvedpipe',815,340,0,{fixed:true}),floor(),O('goal',820,430,0,{fixed:true})],hint:'Watch the marble ricochet off the bumper and trampoline. Place a spring near the lower middle of the board, with its gold plate angled up and to the right, to send the marble through the curved pipe.',solution:[O('spring',375,385,45)]},
+ {name:'Domino cascade',mission:'Fill the missing gaps in a long domino chain to turn on the lamp.',stock:{domino:2},fixed:[O('ball',75,250,0,{fixed:true}),O('ramp',90,370,30,{fixed:true,sizeW:120}),floor(),...Array.from({length:16},(_,i)=>i).filter(i=>i!==5&&i!==10).map(i=>O('domino',155+i*40,430,0,{fixed:true})),O('switch',780,445,0,{fixed:true,id:'domino-socket'}),O('lamp',810,195,0,{fixed:true,id:'domino-lamp',objective:true,powerTo:'domino-socket'})],hint:'Two dominoes are missing. Place one upright in each gap, lining up its bottom edge with the others. The marble starts the chain, and the last domino switches on the lamp.',solution:[O('domino',355,430,0),O('domino',555,430,0)]},
  {name:'Free build',mission:'Invent a machine with unlimited parts. There is no required target.',stock:null,fixed:[floor()],hint:'Try a chain of dominoes, a conveyor, or a switched socket and a lamp. You can use as many pieces as you like.',solution:[]}
 ];
 const AUDIO_KEY='cw-audio-v1',AUDIO_DEFAULTS={music:.35,fx:.75,muted:false};
@@ -839,6 +841,7 @@ function queueFx(world,type,volume=1,key=type,cooldown=.08){
  if(world.audioEvents.length<64)world.audioEvents.push({type,volume:Math.max(0,Math.min(1,volume))});
 }
 function impactFx(world,a,b,speed){const metal=a.type==='heavy'?a:b?.type==='heavy'?b:null;if(metal&&speed>45)queueFx(world,'metal',Math.min(1,.18+speed/360),'metal:'+metal.id,.10)}
+function bounceFx(world,b,p,speed){queueFx(world,p.type,Math.min(.9,.25+speed/650),p.type+':'+p.id+':'+b.id,.14)}
 function targetFx(world){if(!world.successQueued){world.successQueued=true;queueFx(world,'success',1,'success',0)}}
 function switchFx(world,p){queueFx(world,'switch',.85,'switch:'+p.id,.12)}
 function initWorld(parts){
@@ -1165,6 +1168,8 @@ function collideSegment(b,p,dt,override=null,world=null){
  b.x+=nx*penetration;b.y+=ny*penetration;
  const vn=b.vx*nx+b.vy*ny;
  const top=nx*ty-ny*tx>.55;impactFx(world,b,p,-vn);
+ if(p.type==='spring'&&top&&vn<-25)bounceFx(world,b,p,-vn);
+ if(p.type==='trampoline'&&vn<-35)bounceFx(world,b,p,-vn);
  if(p.type==='switch'&&top&&vn<0&&!p.active){p.active=true;switchFx(world,p)}
  if(pd.pivot&&top){p.omega+=clamp(along/(pd.w/2+2.5),-1,1)*bd.mass*190*dt;if(vn<-40)p.omega+=clamp(along/(pd.w/2+2.5),-1,1)*Math.min(Math.abs(vn)*.085,45)}
  if(p.type==='domino'&&Math.abs(along)>3&&Math.abs(vn)>12&&!p.fallDir){
@@ -1215,6 +1220,7 @@ function collideCircle(b,p,otherDynamic,world=null){
  if(otherDynamic){p.x-=nx*depth*invB/inv;p.y-=ny*depth*invB/inv}
  const vn=(b.vx-(p.vx||0))*nx+(b.vy-(p.vy||0))*ny;impactFx(world,b,p,-vn);
  if(vn>=0)return;
+ if(p.type==='bumper'&&vn<-35)bounceFx(world,b,p,-vn);
  if(otherDynamic&&-vn>42){activate(b,nx);activate(p,-nx)}
  const e=Math.max(bd.bounce,pd.bounce),j=-(1+e)*vn/inv;
  b.vx+=j*nx*invA;b.vy+=j*ny*invA;
@@ -1396,7 +1402,7 @@ function validateSave(save){
 }
 /* Portable machine snapshots. Only build data is shared, not storage IDs,
    progress, preferences, timestamps or other saved machines. */
-const SHARE_BASE='https://gvitzi.github.io/machine-workshop/machine-workshop-v0.33.html';
+const SHARE_BASE='https://gvitzi.github.io/machine-workshop/machine-workshop-v0.34.html';
 const SHARE_PREFIX='#machine=',SHARE_MAX=500000,SHARE_PART_MAX=2000;
 function packShare(save){
  const checked=validateSave(save),list=checked.parts,ids=new Map(list.map((p,i)=>[p.id,i+1]));
@@ -2045,8 +2051,26 @@ function enableAudio(){
   if(gameAudio.state==='suspended')gameAudio.resume().catch(()=>{});
  }catch{}
 }
+// Short synthetic mechanical impacts, routed through the existing FX volume/mute bus.
+const BOUNCE_TONES={
+ trampoline:[['sine',160,76,.18,.36],['triangle',285,125,.09,.09]],
+ spring:[['triangle',420,150,.22,.25],['sine',810,320,.12,.12]],
+ bumper:[['sine',230,95,.09,.35],['triangle',620,210,.055,.12]]
+};
+function playBounceTone(type,volume){
+ const time=gameAudio.currentTime,variation=.94+Math.random()*.12;
+ for(const [wave,start,end,duration,level] of BOUNCE_TONES[type]){
+  const o=gameAudio.createOscillator(),g=gameAudio.createGain();
+  o.type=wave;o.frequency.setValueAtTime(start*variation,time);o.frequency.exponentialRampToValueAtTime(end*variation,time+duration);
+  g.gain.setValueAtTime(.001,time);g.gain.linearRampToValueAtTime(Math.max(.001,level*volume),time+.006);
+  g.gain.exponentialRampToValueAtTime(.001,time+duration);
+  o.connect(g).connect(fxBus);o.onended=()=>{o.disconnect();g.disconnect()};o.start(time);o.stop(time+duration+.01);
+ }
+}
 function playFx(type,volume=1){
- if(!gameAudio||gameAudio.state!=='running'||audioPrefs.muted||audioPrefs.fx===0||!audioBuffers.has(type))return;
+ if(!gameAudio||gameAudio.state!=='running'||audioPrefs.muted||audioPrefs.fx===0)return;
+ if(Object.hasOwn(BOUNCE_TONES,type)){playBounceTone(type,clamp(volume,0,1));return}
+ if(!audioBuffers.has(type))return;
  const source=gameAudio.createBufferSource(),g=gameAudio.createGain();source.buffer=audioBuffers.get(type);
  if(type==='metal')source.playbackRate.value=.94+Math.random()*.12;
  g.gain.value=clamp(volume,0,1);source.connect(g).connect(fxBus);source.onended=()=>{source.disconnect();g.disconnect()};source.start();
@@ -2525,7 +2549,7 @@ window.addEventListener('keydown',e=>{
 });
 /* Installable offline shell. The game itself remains a standalone HTML file.
    For every new release, update APP_HTML and the service-worker precache version. */
-const APP_HTML='machine-workshop-v0.33.html';
+const APP_HTML='machine-workshop-v0.34.html';
 const OFFLINE_FILES=[APP_HTML,'manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png',...Object.values(AUDIO_FILES).map(f=>'audio/'+f)];
 function releaseVersion(name){
  const match=String(name).match(/^machine-workshop-v(\d+(?:\.\d+)+)\.html$/);return match?match[1].split('.').map(Number):null;
