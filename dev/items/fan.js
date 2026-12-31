@@ -1,1 +1,1 @@
-V('fan',()=>C(28,28,26,'metal-glint','fan-edge',3)+G('blades',rotor(28,28,23))+C(28,28,6,'metal-edge','fan-edge')+P('M 3 28 H 53 M 28 3 V 53','none','fan-edge',.7)+`<circle cx="28" cy="28" r="18" fill="none" stroke="var(--fan-edge)" stroke-width=".7"/>`,(svg,p)=>turn(svg,'blades',p.visualPhase||0,28,28));
+V('fan',()=>C(28,28,26,'metal-glint','fan-edge',3)+G('blades',rotor(28,28,23))+C(28,28,6,'metal-edge','fan-edge'),(svg,p)=>turn(svg,'blades',p.visualPhase||0,28,28));
