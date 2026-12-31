@@ -1,0 +1,23 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
+const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8'),src=html.split('<script>')[1].split('</script>')[0];
+assert.match(html,/<button[^>]*id="settingsUpgrade"[^>]*hidden/);
+assert.match(src,/initSettingsTabs\(checkVersionUpgrade\)/);
+const elements=new Map(),$=id=>{if(!elements.has(id))elements.set(id,{hidden:true,textContent:'',disabled:false,classList:{toggle(){}}});return elements.get(id)};
+let result,checks=0,updated=0,opened=null,allow=false,downloadOK=true;
+const navigator={onLine:true};
+const ctx=vm.createContext({$,navigator,URL,AbortController,setTimeout,clearTimeout,APP_HTML:'machine-workshop-v0.33.html',parts:[{fixed:false}],uiText:s=>s,window:{confirm:()=>allow},location:{href:'https://example.test/dev/',assign:url=>opened=url},fetchUpdateIndex:async()=>{checks++;return await result()},fetch:async()=>({ok:downloadOK}),pwaRegistration:{update:async()=>updated++},waitForWorker:async()=>true,checkOfflineReady:async()=>true});
+vm.runInContext(src.slice(src.indexOf('function releaseVersion('),src.indexOf('async function fetchUpdateIndex('))+src.slice(src.indexOf('// The Settings check is read-only'),src.indexOf("$('currentVersion').textContent"))+'\nthis.api={checkVersionUpgrade,clearVersionUpgrade};',ctx);
+const release=v=>({file:'machine-workshop-v'+v+'.html',version:'v'+v,url:'https://example.test/dev/machine-workshop-v'+v+'.html'});
+(async()=>{
+ const {checkVersionUpgrade,clearVersionUpgrade}=ctx.api,b=$('settingsUpgrade'),feedback=$('settingsUpgradeFeedback');
+ result=async()=>release('0.34'); await checkVersionUpgrade(); assert(!b.hidden);assert.equal(b.textContent,'Upgrade to v0.34');assert(feedback.hidden);assert.equal(updated,0);assert.equal(opened,null);
+ result=async()=>release('0.33');await checkVersionUpgrade();assert(b.hidden);assert(feedback.hidden);
+ result=async()=>release('0.32');await checkVersionUpgrade();assert(b.hidden);
+ result=async()=>{throw Error('network')};await checkVersionUpgrade();assert(b.hidden);assert(feedback.hidden);
+ navigator.onLine=false;let before=checks;await checkVersionUpgrade();assert.equal(checks,before);assert(b.hidden);
+ navigator.onLine=true;let resolve;result=()=>new Promise(r=>resolve=r);const pending=checkVersionUpgrade();navigator.onLine=false;clearVersionUpgrade();resolve(release('0.34'));await pending;assert(b.hidden);assert(feedback.hidden);
+ navigator.onLine=true;result=async()=>release('0.34');await checkVersionUpgrade();await b.onclick();assert.equal(opened,null);assert.equal(updated,0);assert.match(feedback.textContent,/Save your machine/);
+ result=async()=>{throw Error('network')};await b.onclick();assert(b.hidden);assert(feedback.hidden);assert.equal(opened,null);
+ result=async()=>release('0.34');await checkVersionUpgrade();allow=true;await b.onclick();assert.equal(opened,'https://example.test/dev/');assert.equal(updated,1);assert(!b.disabled);
+ console.log('PASS silent version checks, newer-only upgrade, offline and timeout behavior, stale response rejection, unsaved-build confirmation, existing update path');
+})().catch(e=>{console.error(e);process.exitCode=1});

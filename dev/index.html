@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Machine Workshop ALPHA v0.32</title>
+<title>Machine Workshop ALPHA v0.33</title>
 <meta name="theme-color" content="#263d3e">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="canonical" href="./machine-workshop-v0.32.html">
+<link rel="canonical" href="./machine-workshop-v0.33.html">
 <script id="install-capture">
 // Capture the browser event before the main game initializes.
 window.workshopInstallPrompt=null;
@@ -694,6 +694,8 @@ main{flex:1;min-height:0;min-width:0;display:flex;flex-direction:column;overflow
   </section>
   <section class="settings-panel" id="settingsPanelVersion" role="tabpanel" aria-labelledby="settingsTabVersion" hidden>
    <div class="settings-version-summary"><span>Current version</span><strong id="settingsVersion"></strong></div>
+   <button class="run" id="settingsUpgrade" type="button" hidden>Upgrade</button>
+   <p id="settingsUpgradeFeedback" class="update-feedback" role="status" aria-live="polite" hidden></p>
    <button class="run settings-install" id="settingsInstallApp" type="button">Install app</button>
    <button class="settings-install" id="installBtn" type="button" aria-haspopup="dialog" title="Offline status and updates"><span id="installBtnLabel">Offline status</span><span id="offlineIndicator" class="offline-indicator" aria-live="polite"><svg id="offlineCheck" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="m4 12 5 5L20 6"/></svg><span id="offlineBadgeText">Preparing…</span></span></button>
    <div class="share-panel release-channel"><div class="settings-row"><label for="releaseChannel">Release channel</label><select id="releaseChannel" aria-label="Release channel"><option value="stable">Stable</option><option value="alpha">Alpha / testing</option></select></div><p id="channelFeedback" class="update-feedback" role="status" aria-live="polite"></p><button id="switchChannel" type="button" disabled>Switch channel</button></div>
@@ -1394,7 +1396,7 @@ function validateSave(save){
 }
 /* Portable machine snapshots. Only build data is shared, not storage IDs,
    progress, preferences, timestamps or other saved machines. */
-const SHARE_BASE='https://gvitzi.github.io/machine-workshop/dev/machine-workshop-v0.32.html';
+const SHARE_BASE='https://gvitzi.github.io/machine-workshop/dev/machine-workshop-v0.33.html';
 const SHARE_PREFIX='#machine=',SHARE_MAX=500000,SHARE_PART_MAX=2000;
 function packShare(save){
  const checked=validateSave(save),list=checked.parts,ids=new Map(list.map((p,i)=>[p.id,i+1]));
@@ -2523,7 +2525,7 @@ window.addEventListener('keydown',e=>{
 });
 /* Installable offline shell. The game itself remains a standalone HTML file.
    For every new release, update APP_HTML and the service-worker precache version. */
-const APP_HTML='machine-workshop-v0.32.html';
+const APP_HTML='machine-workshop-v0.33.html';
 const OFFLINE_FILES=[APP_HTML,'manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png',...Object.values(AUDIO_FILES).map(f=>'audio/'+f)];
 function releaseVersion(name){
  const match=String(name).match(/^machine-workshop-v(\d+(?:\.\d+)+)\.html$/);return match?match[1].split('.').map(Number):null;
@@ -2538,8 +2540,8 @@ function resolveReleaseURL(href,base){
  if(target.origin!==root.origin||!target.pathname.startsWith(root.pathname)||!releaseVersion(parts)||target.search||target.hash)throw Error('Invalid update link.');
  return {url:target.href,file:parts,version:'v'+releaseVersion(parts).join('.')};
 }
-async function fetchUpdateIndex(){
- const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),12000);
+async function fetchUpdateIndex(timeout=12000){
+ const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),timeout);
  try{
   const url=new URL('index.html',location.href),res=await fetch(url.href,{cache:'no-store',signal:stop.signal});
   if(!res.ok)throw Error('Unable to reach the latest version.');
@@ -2586,11 +2588,12 @@ function initReleaseChannel(){
 }
 let installPrompt=window.workshopInstallPrompt,offlineReady=false,offlineTimer=null,pwaRegistration=null,installedThisSession=false,installOrigin=null,installInProgress=false;
 // Settings tab state is independent of the preference controls inside panels.
-function initSettingsTabs(){
+function initSettingsTabs(onVersion=()=>{}){
  const tabs=['Appearance','Audio','Version'].map(name=>({tab:$('settingsTab'+name),panel:$('settingsPanel'+name)}));
  const select=(index,focus=false)=>{
   tabs.forEach(({tab,panel},i)=>{const active=i===index;tab.setAttribute('aria-selected',String(active));tab.tabIndex=active?0:-1;panel.hidden=!active});
   if(focus)tabs[index].tab.focus();
+  if(index===2)onVersion();
  };
  tabs.forEach(({tab},i)=>{
   tab.addEventListener('click',()=>select(i));
@@ -2602,9 +2605,9 @@ function initSettingsTabs(){
  select(0);return select;
 }
 const settingsDialog=$('settingsDialog'),installDialog=$('installDialog');
-$('settingsBtn').onclick=()=>{if(!settingsDialog.open){updateInstallUI();checkOfflineReady();settingsDialog.showModal()}};
+$('settingsBtn').onclick=()=>{if(!settingsDialog.open){updateInstallUI();checkOfflineReady();settingsDialog.showModal();if(!$('settingsPanelVersion').hidden)checkVersionUpgrade()}};
 $('closeSettings').onclick=()=>settingsDialog.close();
-settingsDialog.addEventListener('close',()=>$('settingsBtn').focus());
+settingsDialog.addEventListener('close',()=>{clearVersionUpgrade();$('settingsBtn').focus()});
 const appIsInstalled=()=>installedThisSession||!!navigator.standalone||window.matchMedia('(display-mode: standalone)').matches;
 function setOfflineStatus(title,note,ready=false,summary='Not ready'){
  offlineReady=ready;$('offlineTitle').textContent=title;$('offlineNote').textContent=note;
@@ -2657,40 +2660,61 @@ async function prepareOffline(){
   }
  }catch(e){setOfflineStatus('Offline preparation failed','Check your connection and browser settings, then reopen the game.',false,'Retry needed')}
 }
-function updateFeedback(message,error=false){$('updateFeedback').textContent=message;$('updateFeedback').classList.toggle('error',error)}
-async function reloadLatestVersion(){
- const button=$('reloadLatest');if(button.disabled)return;
- if(!navigator.onLine){updateFeedback('You are offline. Connect to the internet to check for a newer version.',true);return}
- button.disabled=true;updateFeedback('Checking for a newer version…');
+// The Settings check is read-only: never navigate, change caches or show errors.
+let versionCheckGeneration=0,releaseUpdating=false;
+function clearVersionUpgrade(){
+ versionCheckGeneration++;
+ $('settingsUpgrade').hidden=true;$('settingsUpgradeFeedback').hidden=true;
+}
+async function checkVersionUpgrade(){
+ if(releaseUpdating)return;
+ clearVersionUpgrade();const generation=versionCheckGeneration;
+ if(!navigator.onLine)return;
  try{
-  const latest=await fetchUpdateIndex(),current='v'+releaseVersion(APP_HTML).join('.');
+  const latest=await fetchUpdateIndex(5000);
+  if(generation!==versionCheckGeneration||!navigator.onLine||releaseUpdating)return;
+  if(compareReleases(latest.file,APP_HTML)>0){const button=$('settingsUpgrade');button.textContent='Upgrade to '+latest.version;button.hidden=false}
+ }catch{/* Offline, timed out or unavailable: leave the upgrade button hidden. */}
+}
+function updateFeedback(message,error=false,fromSettings=false){
+ const feedback=$(fromSettings?'settingsUpgradeFeedback':'updateFeedback');feedback.textContent=message;feedback.classList.toggle('error',error);if(fromSettings)feedback.hidden=false;
+}
+async function reloadLatestVersion(fromSettings=false){
+ const manual=$('reloadLatest'),upgrade=$('settingsUpgrade');if(releaseUpdating)return;
+ const report=(message,error=false)=>updateFeedback(message,error,fromSettings);
+ if(!navigator.onLine){if(fromSettings)clearVersionUpgrade();else report('You are offline. Connect to the internet to check for a newer version.',true);return}
+ releaseUpdating=true;manual.disabled=upgrade.disabled=true;let checkedLatest=false;report('Checking for a newer version…');
+ try{
+  const latest=await fetchUpdateIndex(),current='v'+releaseVersion(APP_HTML).join('.');checkedLatest=true;
   if(compareReleases(latest.file,APP_HTML)<=0){
    // A same-version cache repair may still be available; do not navigate backwards.
    try{await pwaRegistration?.update()}catch{}
-   await checkOfflineReady();updateFeedback('You are already using the latest available version ('+current+').');return;
+   await checkOfflineReady();if(fromSettings)clearVersionUpgrade();else report('You are already using the latest available version ('+current+').');return;
   }
-  if(parts.some(p=>!p.fixed)&&!window.confirm(uiText('Version '+latest.version+' is available. Reloading keeps your saved machines but discards unsaved changes to the current build. Reload now?'))){updateFeedback('Version '+latest.version+' is available. Save your machine, then reload when ready.');return}
-  updateFeedback('Downloading '+latest.version+'…');
+  if(parts.some(p=>!p.fixed)&&!window.confirm(uiText('Version '+latest.version+' is available. Reloading keeps your saved machines but discards unsaved changes to the current build. Reload now?'))){report('Version '+latest.version+' is available. Save your machine, then reload when ready.');return}
+  report('Downloading '+latest.version+'…');
   // Verify that the new version-specific HTML is actually available before leaving this build.
   const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),15000);let response;
   try{response=await fetch(latest.url,{cache:'no-store',signal:abort.signal});if(!response.ok)throw Error('The newer version is not available yet.')}finally{clearTimeout(timer)}
   if(pwaRegistration){try{await pwaRegistration.update();await waitForWorker(pwaRegistration.installing||pwaRegistration.waiting)}catch{/* The new page can prepare its own cache. */}}
-  updateFeedback('Opening '+latest.version+'…');location.assign(new URL('./',location.href).href);
- }catch(e){updateFeedback('Could not load a newer version. Check your connection and try again.',true)}
- finally{button.disabled=false}
+  report('Opening '+latest.version+'…');location.assign(new URL('./',location.href).href);
+ }catch(e){if(fromSettings&&(!checkedLatest||!navigator.onLine))clearVersionUpgrade();else report('Could not load a newer version. Check your connection and try again.',true)}
+ finally{releaseUpdating=false;manual.disabled=upgrade.disabled=false}
 }
-$('reloadLatest').onclick=reloadLatestVersion;
+$('reloadLatest').onclick=()=>reloadLatestVersion();
+$('settingsUpgrade').onclick=()=>reloadLatestVersion(true);
 $('currentVersion').textContent='Current version: v'+releaseVersion(APP_HTML).join('.');
 $('settingsVersion').textContent='v'+releaseVersion(APP_HTML).join('.');
 window.addEventListener('workshopinstallchange',()=>{installPrompt=window.workshopInstallPrompt;updateInstallUI()});
 window.addEventListener('appinstalled',()=>{installedThisSession=true;installPrompt=null;window.workshopInstallPrompt=null;updateInstallUI();checkOfflineReady()});
-window.addEventListener('online',()=>{checkOfflineReady();pwaRegistration?.update().catch(()=>{})});
+window.addEventListener('online',()=>{checkOfflineReady();pwaRegistration?.update().catch(()=>{});if(settingsDialog.open&&!$('settingsPanelVersion').hidden)checkVersionUpgrade()});
+window.addEventListener('offline',()=>clearVersionUpgrade());
 $('settingsInstallApp').onclick=()=>requestAppInstall($('settingsInstallApp'));
 $('nativeInstall').onclick=()=>requestAppInstall($('nativeInstall'));
 $('installBtn').onclick=()=>openInstallDialog($('installBtn'));
 $('closeInstall').onclick=()=>installDialog.close();
 installDialog.addEventListener('close',()=>{if(installOrigin&&!installOrigin.disabled)installOrigin.focus();else $('installBtn').focus()});
-initAudioControls();initReleaseChannel();initSettingsTabs();updateInstallUI();prepareOffline();
+initAudioControls();initReleaseChannel();initSettingsTabs(checkVersionUpgrade);updateInstallUI();prepareOffline();
 loadLevel(LEVELS.findIndex(l=>l.stock===null));resize();requestAnimationFrame(loop);receiveSharedLink();
 // Small test surface: deterministic physics and level data, independent of DOM.
 window.Workshop={PARTS,LEVELS,LENGTH_LIMITS,partWidth,resizeLength,initWorld,stepWorld,DT,readSaves,writeSaves,makeSave,validateSave,packShare,unpackShare,encodeShare,decodeShare,makeShareLink};

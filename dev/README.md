@@ -25,3 +25,7 @@ The winch now has a separate side cog wheel linked by a shaft to its cable drum.
 The fan now has an open front with exposed rotating SVG blades and no grille. Airflow, collision geometry and audio are unchanged.
 
 Run the current Alpha tests with `for t in tests/*v032.cjs; do node "$t" || exit; done`.
+
+Alpha v0.33 automatically checks its own release channel when the Version settings tab opens. The Upgrade button appears only for a confirmed newer version; offline or failed checks are silent. Explicit upgrades reuse the existing confirmation, download and offline-cache update flow.
+
+Run the update checks with `node tests/version-upgrade-v033.cjs`.
