@@ -1,0 +1,22 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert'),path=require('path');
+const root=path.join(__dirname,'..'),html=fs.readFileSync(root+'/index.html','utf8'),alpha=fs.readFileSync(root+'/dev/index.html','utf8'),src=html.split('<script>')[1].split('</script>')[0];
+assert(html.includes('data-channel="stable"'));assert(alpha.includes('data-channel="alpha"'));
+assert(html.includes("const SAVES_KEY='cw-machine-saves-v1'"));assert(alpha.includes("const SAVES_KEY='cw-dev-machine-saves-v1'"));
+const stableSW=fs.readFileSync(root+'/sw.js','utf8'),alphaSW=fs.readFileSync(root+'/dev/sw.js','utf8');
+assert(stableSW.includes("startsWith('machine-workshop-pwa-')"));assert(alphaSW.includes("startsWith('machine-workshop-dev-pwa-')"));assert(!alphaSW.includes("startsWith('machine-workshop-pwa-')"));
+const manifest=JSON.parse(fs.readFileSync(root+'/dev/manifest.webmanifest'));assert.equal(manifest.scope,'./');assert.equal(manifest.id,'./');assert.equal(manifest.start_url,'./');assert.match(manifest.name,/ALPHA/);
+const initial='https://gvitzi.github.io/machine-workshop/',selector={value:'',disabled:false},button={},feedback={},els={releaseChannel:selector,switchChannel:button,channelFeedback:feedback};
+let current=initial,confirm=true,responseOK=true,actual='alpha',calls=0,navigated=null;
+const context=vm.createContext({URL,AbortController,setTimeout,clearTimeout,document:{documentElement:{dataset:{channel:'stable'}}},location:{href:current,assign:x=>navigated=x},navigator:{onLine:true},window:{confirm:()=>confirm},uiText:s=>s,$:id=>els[id],fetch:async()=>{calls++;return{ok:responseOK,text:async()=>''}},DOMParser:class{parseFromString(){return{documentElement:{dataset:{channel:actual}},querySelector:()=>({getAttribute:()=> './machine-workshop-v0.29.html'})}}}});
+vm.runInContext(src.slice(src.indexOf('function releaseVersion('),src.indexOf('async function fetchUpdateIndex('))+src.slice(src.indexOf('const RELEASE_CHANNEL='),src.indexOf('let installPrompt=window.workshopInstallPrompt'))+'\nthis.url=releaseChannelURL;initReleaseChannel();',context);
+(async()=>{
+ assert.equal(context.url('alpha','stable',initial).href,initial+'dev/');
+ assert.equal(context.url('stable','alpha',initial+'dev/machine-workshop-v0.29.html').href,initial);
+ assert.equal(selector.value,'stable');assert(button.disabled);selector.value='alpha';selector.onchange();assert(!button.disabled);
+ confirm=false;await button.onclick();assert.equal(calls,0);confirm=true;
+ context.navigator.onLine=false;await button.onclick();assert.equal(calls,0);context.navigator.onLine=true;
+ responseOK=false;await button.onclick();assert.equal(navigated,null);assert.match(feedback.textContent,/not available/);
+ responseOK=true;actual='stable';await button.onclick();assert.equal(navigated,null);
+ actual='alpha';await button.onclick();assert.equal(navigated,initial+'dev/');
+ console.log('PASS isolated release identities, URL resolution, explicit opt-in, cancel, offline refusal, unavailable/wrong channel and successful switch');
+})().catch(e=>{console.error(e);process.exitCode=1});

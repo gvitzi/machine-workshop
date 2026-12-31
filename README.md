@@ -43,3 +43,9 @@ node tests/visuals-v029.cjs
 ```
 
 The optional browser integration test is `python3 tests/svg-browser.py` (requires Playwright, Chromium and a local server on port 8768 serving the repository as `/machine-workshop/`).
+
+### Release channels
+
+Settings → Release channel lets users explicitly open Stable or Alpha/testing. Alpha is served under `/dev/`, has a separate PWA identity, cache namespace and local storage keys, and never replaces the Stable offline app. Users may export/import a saved build to transfer it. Switching requires an online availability check; the current channel remains playable if the target has not been deployed.
+
+Generate the Alpha web package with `python3 tools/build-dev-preview.py` after bundling visuals. Deploy only the `dev/` subtree when releasing an Alpha preview; promote the verified development branch separately when releasing Stable.
