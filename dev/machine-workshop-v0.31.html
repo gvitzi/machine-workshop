@@ -158,7 +158,6 @@ main{flex:1;min-height:0;min-width:0;display:flex;flex-direction:column;overflow
 .sidebar-header{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--surface)}
 .sidebar-header h3{margin:0 0 2px;font-size:16px}
 .sidebar-header span{font-size:11px;color:var(--muted)}
-.sidebar-toggle{min-width:31px;padding:5px 7px;flex-shrink:0;font-size:20px;line-height:1.15}
 .sidebar-collapsed .sidebar-header{justify-content:center;padding:8px 4px}
 .sidebar-scroll{min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:8px;touch-action:pan-y}
 .sidebar-rail{writing-mode:vertical-rl;align-self:center;margin:14px 0;color:var(--muted);font-size:13px;font-weight:bold;letter-spacing:.7px;background:none;border:0;padding:6px;cursor:pointer}
@@ -429,7 +428,6 @@ main{flex:1;min-height:0;min-width:0;display:flex;flex-direction:column;overflow
 @media(any-pointer:coarse){
  button,select{min-height:44px}
  .header-actions button,.header-actions select{min-width:44px}
- .sidebar-toggle{min-width:44px;min-height:44px}
  .sidebar-collapsed .sidebar-header{padding-inline:3px}
  .workspace.sidebar-collapsed{--sidebar-width:52px}
  .sidebar-rail{min-width:44px;min-height:76px}
@@ -448,15 +446,42 @@ main{flex:1;min-height:0;min-width:0;display:flex;flex-direction:column;overflow
  .sidebar{position:absolute;right:0;top:0;bottom:0;width:min(260px,70vw)}
  .sidebar-collapsed .sidebar{width:52px}
  .tray{grid-template-columns:repeat(2,minmax(0,1fr))}
- .sidebar-toggle{min-width:42px}
  .sidebar-rail{min-width:42px}
  .levels{display:none}.level-select{display:block}
 }
 @media(any-pointer:coarse) and (max-height:500px){
- .header-actions button,.header-actions select,.level-select,.controls button,.sidebar-toggle{min-height:40px}
+ .header-actions button,.header-actions select,.level-select,.controls button{min-height:40px}
  .controls{padding-block:3px;gap:4px}.controls button{padding:5px 8px}
  .part{min-height:74px}.part .preview{height:36px}
 }
+
+/* Collapsible side panes: no scene header or hint row occupies vertical space. */
+.workspace{--scene-width:clamp(190px,22vw,250px);grid-template-columns:var(--scene-width) minmax(0,1fr) var(--sidebar-width,280px)}
+.workspace.scene-collapsed{--scene-width:0px}
+.game{grid-column:2}
+.sidebar{grid-column:3}
+.scene-pane{grid-column:1;min-width:0;min-height:0;overflow-y:auto;overscroll-behavior:contain;background:var(--surface);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:0;z-index:11;touch-action:pan-y}
+.scene-pane .topbar{flex-direction:column;align-items:stretch;gap:8px;padding:12px}
+.scene-pane .topbar label{font-weight:700;font-size:13px}
+.scene-pane .level-select{display:block;width:100%;flex:none}
+.scene-pane #progress{display:block;font-size:12px}
+.scene-pane .objective{display:flex;flex-direction:column;align-items:stretch;gap:12px;padding:14px 12px}
+.scene-pane .objective h2{font-size:19px;overflow-wrap:anywhere}
+.scene-pane .objective p{font-size:14px;line-height:1.45}
+.scene-pane .hint{min-height:0;max-height:none;overflow:visible;border:0;padding:14px 12px;line-height:1.45;font-size:13px;overflow-wrap:anywhere}
+#hintBtn .scene-label-short{display:none}
+#hintBtn[aria-expanded="true"]{background:var(--button-hover);border-color:var(--selected)}
+.sidebar-header[role="button"]{cursor:pointer;min-height:44px;touch-action:manipulation}
+.sidebar-header[role="button"]:hover,.sidebar-collapsed .sidebar:hover{background:var(--button)}
+.sidebar-header[role="button"]:focus-visible,.sidebar[role="button"]:focus-visible{outline:2px solid var(--selected);outline-offset:-3px}
+.sidebar-collapsed .sidebar{cursor:pointer;touch-action:manipulation;align-items:center;justify-content:center}
+.sidebar-collapsed .sidebar-rail{margin:0;min-width:0;min-height:0;display:block;pointer-events:none}
+@media(max-width:700px), (any-pointer:coarse) and (orientation:portrait), (any-pointer:coarse) and (max-width:900px){
+ .workspace,.workspace.sidebar-collapsed,.workspace:not(.sidebar-collapsed){grid-template-columns:0px minmax(0,1fr) 52px}
+ .scene-pane{position:absolute;left:0;top:0;bottom:0;width:min(260px,calc(100% - 52px));box-shadow:4px 0 12px var(--shadow)}
+ #hintBtn .scene-label-full{display:none}#hintBtn .scene-label-short{display:inline}
+}
+
 /* Local save manager. All colors inherit the selected workshop theme. */
 .saves-dialog{width:min(540px,calc(100vw - 24px));max-height:calc(100dvh - 24px);margin:auto;padding:0;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);color:var(--ink);box-shadow:0 15px 60px var(--shadow);overflow:auto}
 .saves-dialog::backdrop{background:#07182088}
@@ -577,32 +602,40 @@ main{flex:1;min-height:0;min-width:0;display:flex;flex-direction:column;overflow
 <body>
 <header>
   <div class="brand"><div class="brand-mark" aria-hidden="true"></div><h1>Machine Workshop ALPHA</h1></div>
-  <div class="header-actions"><button class="header-action" id="savesBtn" type="button" aria-haspopup="dialog" title="Save or load machines">▤ Saves</button><button class="header-action audio-mute" id="muteBtn" type="button" aria-label="Mute audio" aria-pressed="false" title="Mute audio"><svg data-audio-icon="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M16 8a5 5 0 0 1 0 8M19 5a9 9 0 0 1 0 14"/></svg><svg data-audio-icon="off" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M3 9h4l5-4v14l-5-4H3z"/><path d="m16 9 5 6m0-6-5 6"/></svg></button><button class="header-action settings-button" id="settingsBtn" type="button" aria-haspopup="dialog" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="M9.5 3.5h5l.6 2.6 2.2 1.3 2.6-.8 2.5 4.3-2 1.9v2.5l2 1.9-2.5 4.3-2.6-.8-2.2 1.3-.6 2.6h-5l-.6-2.6-2.2-1.3-2.6.8-2.5-4.3 2-1.9v-2.5l-2-1.9 2.5-4.3 2.6.8 2.2-1.3.6-2.6Z" transform="translate(0 -2) scale(1 .93)"/></svg><span class="settings-label">Settings</span></button><button class="fullscreen-button" id="fullscreen" type="button" aria-label="Enter full screen" aria-pressed="false" title="Enter full screen (F)"><span class="fullscreen-icon" aria-hidden="true">⛶</span><span class="fullscreen-label">Full screen</span></button></div>
+  <div class="header-actions"><button class="header-action" id="savesBtn" type="button" aria-haspopup="dialog" title="Save or load machines"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h13l4 4v14H3V3zM7 3v7h10V3M7 21v-7h10v7"/><path d="M14 5v3"/></svg><span>Saves</span></button><button class="header-action audio-mute" id="muteBtn" type="button" aria-label="Mute audio" aria-pressed="false" title="Mute audio"><svg data-audio-icon="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M16 8a5 5 0 0 1 0 8M19 5a9 9 0 0 1 0 14"/></svg><svg data-audio-icon="off" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M3 9h4l5-4v14l-5-4H3z"/><path d="m16 9 5 6m0-6-5 6"/></svg></button><button class="header-action settings-button" id="settingsBtn" type="button" aria-haspopup="dialog" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="M9.5 3.5h5l.6 2.6 2.2 1.3 2.6-.8 2.5 4.3-2 1.9v2.5l2 1.9-2.5 4.3-2.6-.8-2.2 1.3-.6 2.6h-5l-.6-2.6-2.2-1.3-2.6.8-2.5-4.3 2-1.9v-2.5l-2-1.9 2.5-4.3 2.6.8 2.2-1.3.6-2.6Z" transform="translate(0 -2) scale(1 .93)"/></svg><span class="settings-label">Settings</span></button><button class="fullscreen-button" id="fullscreen" type="button" aria-label="Enter full screen" aria-pressed="false" title="Enter full screen (F)"><span class="fullscreen-icon" aria-hidden="true">⛶</span><span class="fullscreen-label">Full screen</span></button></div>
 </header>
 <main>
-  <div class="topbar"><nav class="levels" aria-label="Puzzles" id="levels"></nav><select class="level-select" id="levelSelect" aria-label="Select puzzle"></select><span class="status" id="progress"></span></div>
-  <div class="objective"><div><h2 id="title"></h2><p id="mission"></p></div><span class="status" id="status" role="status">Build mode</span></div>
-  <div class="workspace" id="workspace">
+  <div class="workspace scene-collapsed" id="workspace">
+    <aside class="scene-pane" id="scenePane" aria-label="Scene and hints" hidden>
+      <div class="topbar">
+        <label for="levelSelect">Scene</label>
+        <select class="level-select" id="levelSelect" aria-label="Select puzzle"></select>
+        <span class="status" id="progress"></span>
+      </div>
+      <div class="objective">
+        <div><h2 id="title"></h2><p id="mission"></p></div>
+        <span class="status" id="status" role="status">Build mode</span>
+      </div>
+      <div class="hint" id="hint" aria-live="polite">Choose a part, then tap the board. Drag to move, twist to rotate. Drag electrical plugs to wall sockets.</div>
+    </aside>
     <section class="game" aria-label="Machine editor">
       <div class="stage-viewport" id="viewport"><div id="stage" class="stage"><span class="stage-label" id="stageLabel">BUILD MODE</span><span class="stage-time" id="time">0.0 s</span></div></div>
     </section>
-    <aside class="sidebar" aria-label="Parts inventory">
-      <div class="sidebar-header">
+    <aside class="sidebar" id="partsPane" aria-label="Parts inventory">
+      <div class="sidebar-header" id="partsHeader" role="button" tabindex="0" aria-label="Collapse parts" aria-expanded="true" aria-controls="sidebarBody" title="Tap to collapse parts (I)">
         <div id="partsHeading"><h3>Parts</h3><span id="inventoryNote">Limited inventory</span></div>
-        <button id="sidebarToggle" class="sidebar-toggle" type="button" title="Collapse parts (I)" aria-label="Collapse parts" aria-expanded="true" aria-controls="sidebarBody">»</button>
       </div>
       <div id="sidebarBody" class="sidebar-scroll"><div id="tray" class="tray" aria-label="Available parts"></div></div>
-      <button id="sidebarRail" class="sidebar-rail" type="button" aria-label="Expand parts" hidden>PARTS</button>
+      <span id="sidebarRail" class="sidebar-rail" aria-hidden="true" hidden>PARTS</span>
     </aside>
   </div>
   <div class="controls">
       <button id="undo" title="Undo (Ctrl+Z)">↶ Undo</button>
       <button id="remove" class="trash-button" type="button" title="Delete selected part (Delete)" aria-label="Remove selected part"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button>
-      <button id="hintBtn">Hint</button><span class="spacer"></span>
+      <button id="hintBtn" type="button" aria-controls="scenePane" aria-expanded="false" title="Show scene details and hints"><span class="scene-label-full">Scene / Hint</span><span class="scene-label-short">Hint</span></button><span class="spacer"></span>
       <button id="clear">Clear</button><button id="reset" title="Return to build mode">Reset</button>
       <button id="run" class="run" type="button" title="Play (Space)" aria-label="Play"><svg data-run-icon="play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5v17L21 12Z"/></svg><svg data-run-icon="pause" viewBox="0 0 24 24" aria-hidden="true" hidden><rect x="5" y="4" width="5" height="16" rx="1"/><rect x="14" y="4" width="5" height="16" rx="1"/></svg><svg data-run-icon="retry" viewBox="0 0 24 24" aria-hidden="true" hidden><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="M4 11a8 8 0 1 1 2 6M4 4v7h7"/></svg></button>
   </div>
-  <div class="hint" id="hint" aria-live="polite">Choose a part, then tap the board. Drag to move, twist to rotate. Drag electrical plugs to wall sockets.</div>
 </main>
 <div class="drag-trash" id="dragTrash" hidden aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></div>
 <dialog class="saves-dialog" id="savesDialog" aria-labelledby="savesTitle">
@@ -1828,22 +1861,38 @@ function sidebarPreference(){
  try{const value=localStorage.getItem(sidebarKey());if(value!==null)return value==='true'}catch{}
  return narrowScreen();
 }
-let sidebarCollapsed=sidebarPreference();
+let sidebarCollapsed=sidebarPreference(),scenePaneOpen=false;
+function setScenePaneOpen(open){
+ scenePaneOpen=!!open;
+ $('workspace').classList.toggle('scene-collapsed',!scenePaneOpen);
+ $('scenePane').hidden=!scenePaneOpen;
+ const hintButton=$('hintBtn');hintButton.setAttribute('aria-expanded',String(scenePaneOpen));hintButton.title=scenePaneOpen?'Hide scene details and hints':'Show scene details and hints';
+ if(scenePaneOpen&&narrowScreen()&&!sidebarCollapsed)setSidebarCollapsed(true,false);
+ resize();
+}
 function setSidebarCollapsed(collapsed,persist=true){
  sidebarCollapsed=!!collapsed;
  $('workspace').classList.toggle('sidebar-collapsed',sidebarCollapsed);
- $('sidebarBody').hidden=sidebarCollapsed;$('partsHeading').hidden=sidebarCollapsed;$('sidebarRail').hidden=!sidebarCollapsed;
- const button=$('sidebarToggle');
- button.textContent=sidebarCollapsed?'«':'»';
- button.setAttribute('aria-expanded',String(!sidebarCollapsed));
- button.setAttribute('aria-label',sidebarCollapsed?'Expand parts':'Collapse parts');
- button.title=sidebarCollapsed?'Expand parts (I)':'Collapse parts (I)';
+ $('sidebarBody').hidden=sidebarCollapsed;$('partsHeader').hidden=sidebarCollapsed;$('sidebarRail').hidden=!sidebarCollapsed;
+ const pane=$('partsPane');
+ if(sidebarCollapsed){
+  pane.setAttribute('role','button');pane.setAttribute('aria-expanded','false');pane.setAttribute('aria-controls','sidebarBody');pane.setAttribute('aria-label','Expand parts');pane.tabIndex=0;pane.title='Tap anywhere to expand parts (I)';
+ }else{
+  pane.removeAttribute('role');pane.removeAttribute('aria-expanded');pane.removeAttribute('aria-controls');pane.setAttribute('aria-label','Parts inventory');pane.removeAttribute('tabindex');pane.title='';
+  if(narrowScreen()&&scenePaneOpen)setScenePaneOpen(false);
+ }
  if(persist)try{localStorage.setItem(sidebarKey(),String(sidebarCollapsed))}catch{}
  resize();
 }
-$('sidebarToggle').onclick=()=>setSidebarCollapsed(!sidebarCollapsed);
-$('sidebarRail').onclick=()=>{setSidebarCollapsed(false);$('sidebarToggle').focus()};
-setSidebarCollapsed(sidebarCollapsed,false);
+function activatePartsPane(event,collapsed){
+ if(event.type==='keydown'&&!['Enter',' '].includes(event.key))return;
+ event.preventDefault();event.stopPropagation();setSidebarCollapsed(collapsed);$(collapsed?'partsPane':'partsHeader').focus();
+}
+$('partsHeader').onclick=event=>activatePartsPane(event,true);
+$('partsHeader').onkeydown=event=>activatePartsPane(event,true);
+$('partsPane').onclick=event=>{if(sidebarCollapsed)activatePartsPane(event,false)};
+$('partsPane').onkeydown=event=>{if(sidebarCollapsed&&event.target===$('partsPane'))activatePartsPane(event,false)};
+setSidebarCollapsed(sidebarCollapsed,false);setScenePaneOpen(false);
 const onDrawerChange=()=>setSidebarCollapsed(sidebarPreference(),false);
 if(drawerMedia.addEventListener)drawerMedia.addEventListener('change',onDrawerChange);else if(drawerMedia.addListener)drawerMedia.addListener(onDrawerChange);
 new ResizeObserver(resize).observe(viewport);
@@ -1852,18 +1901,17 @@ function syncControls(){
  const editable=mode==='build',p=parts.find(p=>p.id===selected&&!p.fixed);
  $('undo').disabled=!editable||!history.length;$('remove').disabled=!editable||!p;
  $('clear').disabled=!editable;$('reset').disabled=editable;
- $('hintBtn').disabled=!editable;
+ // Scene details can be opened during building, simulation and completed puzzles.
  const control=$('run'),icon=mode==='running'?'pause':mode==='won'||mode==='ended'?'retry':'play',label=mode==='running'?'Pause':mode==='paused'?'Resume':icon==='retry'?'Retry':'Play';
  for(const svg of control.querySelectorAll('[data-run-icon]'))svg.toggleAttribute('hidden',svg.dataset.runIcon!==icon);
  control.title=label+' (Space)';control.setAttribute('aria-label',label);
 }
 function renderLevels(){
- $('levels').replaceChildren();$('levelSelect').replaceChildren();
+ $('levelSelect').replaceChildren();
  const sandbox=LEVELS.findIndex(l=>l.stock===null);
  const displayOrder=[sandbox,...LEVELS.keys()].filter((i,k)=>i>=0&&(k===0||i!==sandbox));
  displayOrder.forEach(i=>{
   const l=LEVELS[i],name=l.stock===null?'Free Build':i+1+' · '+l.name;
-  const b=document.createElement('button');b.textContent=name;b.className=(i===level?'active ':'')+(completed.has(i)?'done':'');b.onclick=()=>loadLevel(i);$('levels').append(b);
   const option=document.createElement('option');option.value=String(i);setOptionLabel(option,name+(completed.has(i)?' ✓':''));$('levelSelect').append(option);
  });
  $('levelSelect').value=String(level);
@@ -2205,7 +2253,7 @@ function endBoardPointer(e,cancelled=false){
   renderBoard();syncControls();return
  }
  if(d.kind==='power'){if(d.moved){const p=point(e);connectPower(d.id,inside(p)?powerSocketAt(p):null)}return}
- if(d.kind==='tray'){const p=point(e);if(d.moved&&inside(p)&&!document.elementFromPoint(e.clientX,e.clientY)?.closest('.sidebar'))place(d.type,p);else if(!d.moved)choose(d.type)}
+ if(d.kind==='tray'){const p=point(e);if(d.moved&&inside(p)&&!document.elementFromPoint(e.clientX,e.clientY)?.closest('.sidebar,.scene-pane'))place(d.type,p);else if(!d.moved)choose(d.type)}
  else if(d.kind==='move'||d.kind==='length'){syncControls()}
 }
 window.addEventListener('pointerup',e=>endBoardPointer(e));
@@ -2236,7 +2284,7 @@ function loop(now){
  }
  updateMechanismAudio(world,mode==='running');requestAnimationFrame(loop);
 }
-$('undo').onclick=undo;$('remove').onclick=removeSelected;$('reset').onclick=reset;$('clear').onclick=clear;$('run').onclick=run;$('hintBtn').onclick=()=>$('hint').textContent=current().hint;
+$('undo').onclick=undo;$('remove').onclick=removeSelected;$('reset').onclick=reset;$('clear').onclick=clear;$('run').onclick=run;$('hintBtn').onclick=()=>{if(!scenePaneOpen&&mode==='build')$('hint').textContent=current().hint;setScenePaneOpen(!scenePaneOpen)};
 // The save dialog only stores the editable construction, never transient run objects.
 const savesDialog=$('savesDialog');
 let lastSaveId=null,outgoingSave=null,incomingSave=null;
@@ -2407,7 +2455,7 @@ document.addEventListener('fullscreenchange',syncFullscreen);
 document.addEventListener('webkitfullscreenchange',syncFullscreen);
 window.addEventListener('keydown',e=>{
  if(savesDialog.open||$('settingsDialog').open||$('installDialog').open||['INPUT','TEXTAREA'].includes(document.activeElement.tagName))return;
- if(['BUTTON','SELECT','INPUT'].includes(document.activeElement.tagName)&&e.code==='Space')return;
+ if((['BUTTON','SELECT','INPUT'].includes(document.activeElement.tagName)||document.activeElement.getAttribute('role')==='button')&&e.code==='Space')return;
  if(e.key.toLowerCase()==='f'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.repeat){e.preventDefault();toggleFullscreen()}
  else if(e.key.toLowerCase()==='i'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.repeat){e.preventDefault();setSidebarCollapsed(!sidebarCollapsed)}
  else if(e.code==='Space'){e.preventDefault();run()}
