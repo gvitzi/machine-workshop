@@ -11,3 +11,5 @@ node tests/workshop-v030.cjs
 node tests/pwa-v030.cjs
 node tests/visuals-v030.cjs
 ```
+
+Alpha v0.31 adds a wider three-tab Settings dialog (Appearance, Audio, Version) without changing preference storage or installation behavior. The tabs support keyboard arrow, Home and End navigation.

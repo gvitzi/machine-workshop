@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Machine Workshop ALPHA v0.30</title>
+<title>Machine Workshop ALPHA v0.31</title>
 <meta name="theme-color" content="#263d3e">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="canonical" href="./machine-workshop-v0.30.html">
+<link rel="canonical" href="./machine-workshop-v0.31.html">
 <script id="install-capture">
 // Capture the browser event before the main game initializes.
 window.workshopInstallPrompt=null;
@@ -96,7 +96,16 @@ h1{margin:0;font-size:clamp(17px,2.5vw,25px);letter-spacing:-.6px}
 .drag-trash{position:fixed;z-index:1000;width:86px;height:86px;display:grid;place-items:center;border:3px dashed var(--fail);border-radius:18px;background:var(--surface);color:var(--fail);box-shadow:0 4px 16px var(--shadow);pointer-events:none}
 .drag-trash svg{width:44px;height:44px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .drag-trash.over{border-style:solid;background:var(--fail);color:var(--surface);box-shadow:0 0 0 4px color-mix(in srgb,var(--fail) 25%,transparent),0 4px 16px var(--shadow)}
-.settings-dialog{max-width:360px}
+.saves-dialog.settings-dialog{width:min(640px,calc(100vw - 24px));max-width:none}
+.settings-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:8px 12px 0;background:var(--surface);border-bottom:1px solid var(--line)}
+.settings-tab{min-width:0;padding:12px 6px;border:0;border-radius:8px 8px 0 0;background:none;color:var(--muted);font-weight:700;border-bottom:3px solid transparent}
+.settings-tab:hover:not(:disabled){background:var(--toolbar);color:var(--ink)}
+.settings-tab[aria-selected="true"]{background:var(--toolbar);color:var(--ink);border-bottom-color:var(--accent)}
+.settings-tab:focus-visible{outline:2px solid var(--selected);outline-offset:-3px}
+.settings-panel{display:flex;flex-direction:column;gap:18px;min-height:160px;padding:4px 0}
+.settings-panel .settings-row{min-height:42px}
+.settings-version-summary{display:flex;justify-content:space-between;gap:10px;align-items:center;color:var(--muted);font-size:13px}
+@media(max-width:400px){.settings-tabs{padding-inline:6px;gap:2px}.settings-tab{font-size:13px;padding-inline:3px}.settings-panel{gap:14px}.settings-panel .settings-row{gap:8px}.settings-panel .settings-row select{min-width:0;max-width:52%}}
 .settings-row{display:flex;align-items:center;justify-content:space-between;gap:14px}
 .settings-row label{font-weight:700}
 .settings-row select{min-width:132px}
@@ -623,15 +632,27 @@ main{flex:1;min-height:0;min-width:0;display:flex;flex-direction:column;overflow
 </dialog>
 <dialog class="saves-dialog settings-dialog" id="settingsDialog" aria-labelledby="settingsTitle">
  <div class="saves-head"><h2 id="settingsTitle">Settings</h2><button id="closeSettings" type="button" aria-label="Close settings">✕</button></div>
- <div class="saves-body">
-  <div class="share-panel release-channel"><div class="settings-row"><label for="releaseChannel">Release channel</label><select id="releaseChannel" aria-label="Release channel"><option value="stable">Stable</option><option value="alpha">Alpha / testing</option></select></div><p id="channelFeedback" class="update-feedback" role="status" aria-live="polite"></p><button id="switchChannel" type="button" disabled>Switch channel</button></div>
-  <div class="settings-row"><label for="theme">Theme</label><select id="theme" aria-label="Theme"></select></div>
-  <div class="settings-row"><label for="uppercaseText">Uppercase text only</label><input id="uppercaseText" type="checkbox" aria-label="Uppercase text only"></div>
-  <div class="audio-setting"><label for="musicVolume">Music volume</label><output id="musicVolumeValue" for="musicVolume">35%</output><input id="musicVolume" type="range" min="0" max="100" step="1" value="35"></div>
-  <div class="audio-setting"><label for="fxVolume">Sound effects volume</label><output id="fxVolumeValue" for="fxVolume">75%</output><input id="fxVolume" type="range" min="0" max="100" step="1" value="75"></div>
-  <div class="settings-row"><label for="muteAll">Mute all audio</label><input id="muteAll" type="checkbox"></div>
-  <button class="run settings-install" id="settingsInstallApp" type="button">Install app</button>
-  <button class="settings-install" id="installBtn" type="button" aria-haspopup="dialog" title="Offline status and updates"><span id="installBtnLabel">Offline status</span><span id="offlineIndicator" class="offline-indicator" aria-live="polite"><svg id="offlineCheck" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="m4 12 5 5L20 6"/></svg><span id="offlineBadgeText">Preparing…</span></span></button>
+ <div class="settings-tabs" role="tablist" aria-label="Settings sections">
+  <button class="settings-tab" id="settingsTabAppearance" type="button" role="tab" aria-selected="true" aria-controls="settingsPanelAppearance">Appearance</button>
+  <button class="settings-tab" id="settingsTabAudio" type="button" role="tab" aria-selected="false" aria-controls="settingsPanelAudio" tabindex="-1">Audio</button>
+  <button class="settings-tab" id="settingsTabVersion" type="button" role="tab" aria-selected="false" aria-controls="settingsPanelVersion" tabindex="-1">Version</button>
+ </div>
+ <div class="saves-body settings-content">
+  <section class="settings-panel" id="settingsPanelAppearance" role="tabpanel" aria-labelledby="settingsTabAppearance">
+   <div class="settings-row"><label for="theme">Theme</label><select id="theme" aria-label="Theme"></select></div>
+   <div class="settings-row"><label for="uppercaseText">Uppercase text only</label><input id="uppercaseText" type="checkbox" aria-label="Uppercase text only"></div>
+  </section>
+  <section class="settings-panel" id="settingsPanelAudio" role="tabpanel" aria-labelledby="settingsTabAudio" hidden>
+   <div class="audio-setting"><label for="musicVolume">Music volume</label><output id="musicVolumeValue" for="musicVolume">35%</output><input id="musicVolume" type="range" min="0" max="100" step="1" value="35"></div>
+   <div class="audio-setting"><label for="fxVolume">Sound effects volume</label><output id="fxVolumeValue" for="fxVolume">75%</output><input id="fxVolume" type="range" min="0" max="100" step="1" value="75"></div>
+   <div class="settings-row"><label for="muteAll">Mute all audio</label><input id="muteAll" type="checkbox"></div>
+  </section>
+  <section class="settings-panel" id="settingsPanelVersion" role="tabpanel" aria-labelledby="settingsTabVersion" hidden>
+   <div class="settings-version-summary"><span>Current version</span><strong id="settingsVersion"></strong></div>
+   <button class="run settings-install" id="settingsInstallApp" type="button">Install app</button>
+   <button class="settings-install" id="installBtn" type="button" aria-haspopup="dialog" title="Offline status and updates"><span id="installBtnLabel">Offline status</span><span id="offlineIndicator" class="offline-indicator" aria-live="polite"><svg id="offlineCheck" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="m4 12 5 5L20 6"/></svg><span id="offlineBadgeText">Preparing…</span></span></button>
+   <div class="share-panel release-channel"><div class="settings-row"><label for="releaseChannel">Release channel</label><select id="releaseChannel" aria-label="Release channel"><option value="stable">Stable</option><option value="alpha">Alpha / testing</option></select></div><p id="channelFeedback" class="update-feedback" role="status" aria-live="polite"></p><button id="switchChannel" type="button" disabled>Switch channel</button></div>
+  </section>
  </div>
 </dialog>
 <dialog class="saves-dialog" id="installDialog" aria-labelledby="installTitle">
@@ -1328,7 +1349,7 @@ function validateSave(save){
 }
 /* Portable machine snapshots. Only build data is shared, not storage IDs,
    progress, preferences, timestamps or other saved machines. */
-const SHARE_BASE='https://gvitzi.github.io/machine-workshop/dev/machine-workshop-v0.30.html';
+const SHARE_BASE='https://gvitzi.github.io/machine-workshop/dev/machine-workshop-v0.31.html';
 const SHARE_PREFIX='#machine=',SHARE_MAX=500000,SHARE_PART_MAX=2000;
 function packShare(save){
  const checked=validateSave(save),list=checked.parts,ids=new Map(list.map((p,i)=>[p.id,i+1]));
@@ -2397,7 +2418,7 @@ window.addEventListener('keydown',e=>{
 });
 /* Installable offline shell. The game itself remains a standalone HTML file.
    For every new release, update APP_HTML and the service-worker precache version. */
-const APP_HTML='machine-workshop-v0.30.html';
+const APP_HTML='machine-workshop-v0.31.html';
 const OFFLINE_FILES=[APP_HTML,'manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png',...Object.values(AUDIO_FILES).map(f=>'audio/'+f)];
 function releaseVersion(name){
  const match=String(name).match(/^machine-workshop-v(\d+(?:\.\d+)+)\.html$/);return match?match[1].split('.').map(Number):null;
@@ -2459,6 +2480,22 @@ function initReleaseChannel(){
  };
 }
 let installPrompt=window.workshopInstallPrompt,offlineReady=false,offlineTimer=null,pwaRegistration=null,installedThisSession=false,installOrigin=null,installInProgress=false;
+// Settings tab state is independent of the preference controls inside panels.
+function initSettingsTabs(){
+ const tabs=['Appearance','Audio','Version'].map(name=>({tab:$('settingsTab'+name),panel:$('settingsPanel'+name)}));
+ const select=(index,focus=false)=>{
+  tabs.forEach(({tab,panel},i)=>{const active=i===index;tab.setAttribute('aria-selected',String(active));tab.tabIndex=active?0:-1;panel.hidden=!active});
+  if(focus)tabs[index].tab.focus();
+ };
+ tabs.forEach(({tab},i)=>{
+  tab.addEventListener('click',()=>select(i));
+  tab.addEventListener('keydown',event=>{
+   const next=event.key==='ArrowRight'?(i+1)%tabs.length:event.key==='ArrowLeft'?(i+tabs.length-1)%tabs.length:event.key==='Home'?0:event.key==='End'?tabs.length-1:null;
+   if(next!==null){event.preventDefault();select(next,true)}
+  });
+ });
+ select(0);return select;
+}
 const settingsDialog=$('settingsDialog'),installDialog=$('installDialog');
 $('settingsBtn').onclick=()=>{if(!settingsDialog.open){updateInstallUI();checkOfflineReady();settingsDialog.showModal()}};
 $('closeSettings').onclick=()=>settingsDialog.close();
@@ -2539,6 +2576,7 @@ async function reloadLatestVersion(){
 }
 $('reloadLatest').onclick=reloadLatestVersion;
 $('currentVersion').textContent='Current version: v'+releaseVersion(APP_HTML).join('.');
+$('settingsVersion').textContent='v'+releaseVersion(APP_HTML).join('.');
 window.addEventListener('workshopinstallchange',()=>{installPrompt=window.workshopInstallPrompt;updateInstallUI()});
 window.addEventListener('appinstalled',()=>{installedThisSession=true;installPrompt=null;window.workshopInstallPrompt=null;updateInstallUI();checkOfflineReady()});
 window.addEventListener('online',()=>{checkOfflineReady();pwaRegistration?.update().catch(()=>{})});
@@ -2547,7 +2585,7 @@ $('nativeInstall').onclick=()=>requestAppInstall($('nativeInstall'));
 $('installBtn').onclick=()=>openInstallDialog($('installBtn'));
 $('closeInstall').onclick=()=>installDialog.close();
 installDialog.addEventListener('close',()=>{if(installOrigin&&!installOrigin.disabled)installOrigin.focus();else $('installBtn').focus()});
-initAudioControls();initReleaseChannel();updateInstallUI();prepareOffline();
+initAudioControls();initReleaseChannel();initSettingsTabs();updateInstallUI();prepareOffline();
 loadLevel(LEVELS.findIndex(l=>l.stock===null));resize();requestAnimationFrame(loop);receiveSharedLink();
 // Small test surface: deterministic physics and level data, independent of DOM.
 window.Workshop={PARTS,LEVELS,LENGTH_LIMITS,partWidth,resizeLength,initWorld,stepWorld,DT,readSaves,writeSaves,makeSave,validateSave,packShare,unpackShare,encodeShare,decodeShare,makeShareLink};
