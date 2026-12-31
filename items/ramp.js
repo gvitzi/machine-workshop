@@ -1,0 +1,1 @@
+V('ramp',(w)=>R(1,1,w-2,10,'wood','wood-edge',2)+P('M5 3 H'+(w-5),'none','wood-glint',1.3)+P('M5 8 H'+(w-5),'none','wood-edge',.7)+C(6,6,1.5,'wood-edge','wood-edge',0)+C(w-6,6,1.5,'wood-edge','wood-edge',0));

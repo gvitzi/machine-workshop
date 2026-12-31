@@ -1,0 +1,1 @@
+V('sensor',()=>metalCase(56,50)+G('detector',R(3,8,13,34,'heavy','metal-edge',3,2)+P('M7 12 V38','none','metal-glint',1.5)),(svg,p)=>layer(svg,'detector')?.firstElementChild?.setAttribute('fill',p.active?'var(--success)':'var(--heavy)'));

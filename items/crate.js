@@ -1,0 +1,1 @@
+V('crate',()=>R(1,1,42,42,'wood','wood-edge',2,2)+repeat(3,i=>P('M2 '+(11+i*11)+' H42','none','wood-edge',1))+P('M4 4 L40 40 M40 4 L4 40','none','wood-edge',5)+P('M4 3 H40','none','wood-glint',1.5)+around(4,22,22,()=>C(5,5,1.5,'metal','wood-edge',.5)));

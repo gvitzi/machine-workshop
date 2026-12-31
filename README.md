@@ -26,10 +26,16 @@ The versioned HTML file contains the game UI and physics simulation. `index.html
 Run the automated tests with Node.js:
 
 ```sh
-node tests/workshop-v029.cjs
-node tests/pwa-v029.cjs
+node tests/workshop-v030.cjs
+node tests/pwa-v030.cjs
 ```
 
 ### Release channels
 
 In Settings → Release channel, switch between Stable (recommended) and Alpha/testing. Alpha has a separate installation, offline cache and saved machines. Use the save export/import feature to transfer builds between channels. Switching requires an internet connection; if Alpha has not been deployed, the current Stable game stays open.
+
+### SVG item artwork
+
+Stable v0.30 promotes the 48 SVG item visual modules from Alpha v0.30. The Stable browser save keys and schema are unchanged. Edit the source modules in `items/<type>.js` and run `python3 tools/bundle-visuals.py` to regenerate both current HTML entry points. SVG is bundled into the game and does not introduce any offline network dependencies.
+
+Run `node tests/visuals-v030.cjs` and `node tests/release-channels.cjs` for visual and channel checks.

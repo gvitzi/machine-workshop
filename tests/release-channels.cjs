@@ -2,7 +2,7 @@ const fs=require('fs'),vm=require('vm'),assert=require('assert'),path=require('p
 const root=path.join(__dirname,'..'),html=fs.readFileSync(root+'/index.html','utf8'),src=html.split('<script>')[1].split('</script>')[0];
 assert(html.includes('data-channel="stable"'));
 assert(html.includes("const SAVES_KEY='cw-machine-saves-v1'"));
-assert(!html.includes('BEGIN GENERATED ITEM VISUALS'),'Stable must retain the existing artwork');
+assert(html.includes('BEGIN GENERATED ITEM VISUALS'),'Stable now uses SVG item artwork');
 const initial='https://gvitzi.github.io/machine-workshop/',selector={value:'',disabled:false},button={},feedback={},els={releaseChannel:selector,switchChannel:button,channelFeedback:feedback};
 let current=initial,confirm=true,responseOK=true,actual='alpha',calls=0,navigated=null;
 const context=vm.createContext({URL,AbortController,setTimeout,clearTimeout,document:{documentElement:{dataset:{channel:'stable'}}},location:{href:current,assign:x=>navigated=x},navigator:{onLine:true},window:{confirm:()=>confirm},uiText:s=>s,$:id=>els[id],fetch:async()=>{calls++;return{ok:responseOK,text:async()=>''}},DOMParser:class{parseFromString(){return{documentElement:{dataset:{channel:actual}},querySelector:()=>({getAttribute:()=> './machine-workshop-v0.29.html'})}}}});

@@ -1,0 +1,1 @@
+V('lens',()=>P('M27 56 L43 82','none','wood-edge',15)+P('M27 56 L43 82','none','wood',10)+`<ellipse cx="7" cy="34" rx="29" ry="32" fill="var(--metal-glint)" fill-opacity=".45" stroke="var(--metal-edge)" stroke-width="4"/>`+P('M-12 23 Q-7 9 7 8','none','surface',3));

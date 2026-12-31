@@ -1,0 +1,1 @@
+V('wheel',()=>G('wheel',C(32,32,30,'heavy','metal-edge',3)+around(12,32,32,()=>P('M32 3 V9','none','metal-glint',2))+C(32,32,23,'metal')+around(5,32,32,()=>P('M32 12 V24','none','metal-glint',4))+C(32,32,9,'metal-glint')),(svg,p)=>turn(svg,'wheel',p.spin||0,32,32));

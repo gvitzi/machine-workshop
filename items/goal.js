@@ -1,0 +1,1 @@
+V('goal',()=>`<circle cx="39" cy="39" r="36" fill="var(--goal)" fill-opacity=".14" stroke="var(--goal-edge)" stroke-width="2.5" stroke-dasharray="7 4"/>`+C(39,39,16,'goal','goal-edge',2)+G('hit',C(39,39,16,'success','success',2)),(svg,p)=>show(svg,'hit',p.hit));
