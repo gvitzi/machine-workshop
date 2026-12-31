@@ -1,0 +1,1 @@
+V('cannon',()=>P('M4 20 Q6 5 17 5 Q27 4 39 11 L72 16 V26 L39 31 Q27 38 17 37 Q6 37 4 24Z','heavy','metal-edge',2)+P('M10 15 Q19 8 36 14 L66 18','none','metal-glint',2)+R(20,5,6,32,'metal-edge','metal-edge',2)+R(69,12,10,18,'metal','metal-edge',3,2)+P('M76 16 V26','none','metal-edge',2));

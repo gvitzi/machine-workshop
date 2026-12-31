@@ -1,0 +1,1 @@
+V('spotlight',()=>P('M1 10 H18 L58 2 H70 V32 H58 L18 24 H1 Z','heavy','metal-edge',2)+P('M20 12 L58 5','none','metal-glint',2)+G('lens',R(58,1,13,32,'goal','metal-edge',4,2)),(svg,p)=>layer(svg,'lens')?.firstElementChild?.setAttribute('fill',p.powered?'var(--lamp-on)':'var(--goal)'));

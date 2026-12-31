@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Machine Workshop v0.28</title>
+<title>Machine Workshop v0.29</title>
 <meta name="theme-color" content="#263d3e">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="canonical" href="./machine-workshop-v0.28.html">
+<link rel="canonical" href="./machine-workshop-v0.29.html">
 <script id="install-capture">
 // Capture the browser event before the main game initializes.
 window.workshopInstallPrompt=null;
@@ -22,7 +22,7 @@ window.addEventListener("beforeinstallprompt",event=>{event.preventDefault();win
    THEME LAYER
    Add a new [data-theme="your-name"] block to override tokens.
    The theme menu discovers these blocks automatically; no HTML or JS edits needed.
-   All art is CSS; override .object, .shape and object classes
+   SVG item artwork uses the theme tokens; override object classes
    to change textures, outlines, shading or silhouettes.
    Do not change geometry variables (--x, --y, --w, --h, --a)
    unless you also intend to change the apparent collision shape.
@@ -270,7 +270,7 @@ main{flex:1;min-height:0;min-width:0;display:flex;flex-direction:column;overflow
 .rocket .shape{border:2px solid var(--rocket-edge);background:linear-gradient(90deg,var(--metal-glint),var(--rocket) 35% 70%,var(--rocket-edge));clip-path:polygon(50% 0,78% 25%,78% 73%,100% 95%,70% 90%,50% 100%,30% 90%,0 95%,22% 73%,22% 25%);border-radius:45% 45% 0 0}
 .rocket .shape:before{content:"";position:absolute;width:12px;height:12px;border-radius:50%;top:28%;left:calc(50% - 6px);background:var(--metal-glint);border:2px solid var(--rocket-edge)}
 .rocket .flame{position:absolute;top:92%;left:33%;width:34%;height:34px;clip-path:polygon(0 0,100% 0,50% 100%);background:linear-gradient(var(--lamp-on),var(--rocket));visibility:hidden}
-.rocket.thrusting .flame{visibility:visible;animation:flamePulse .12s infinite alternate}
+.rocket.thrusting .flame{visibility:visible;transform:scaleY(var(--flame-scale,1));transform-origin:top}
 @keyframes flamePulse{to{transform:scaleY(.7)}}
 .scissors-art{display:block;width:100%;height:100%;overflow:visible}
 .scissor-arm{transform-origin:30px 19px;transform-box:view-box}
@@ -549,6 +549,19 @@ main{flex:1;min-height:0;min-width:0;display:flex;flex-direction:column;overflow
 .beam-layer{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden}
 .light-ray{position:absolute;height:3px;transform-origin:0 50%;background:#fdea8a;box-shadow:0 0 5px #ffef9a;pointer-events:none}
 .laser-ray{height:2px;background:#ff4242;box-shadow:0 0 5px #ff4747}.flash-ray{height:15px;opacity:.42;clip-path:polygon(0 40%,100% 0,100% 100%,0 60%)}.focused-ray{height:3px;background:#fff4a0}
+
+/* Inline SVG item bodies: physical dimensions and external connection targets stay on .object. */
+.object.svg-item .shape{position:relative;inset:auto;width:100%;height:100%;display:block;border:0;border-radius:0;background:none;box-shadow:none;clip-path:none;transform:none;overflow:visible;animation:none}
+.object.svg-item .shape::before,.object.svg-item .shape::after{content:none;display:none}
+.item-art{display:block;width:100%;height:100%;overflow:visible;pointer-events:none}
+.object.cat.svg-item.reverse .shape{transform:scaleX(-1)}
+.object.cannon.svg-item.firing .shape{transform:translateX(var(--recoil,0px))}
+.object.balloon.svg-item.popping .shape{animation:balloonCollapse .42s ease-out both paused;animation-delay:var(--pop-delay,0s)}
+.object.lens.svg-item .shape{position:absolute;left:50%;width:62px;height:68px;transform:translateX(-50%);pointer-events:auto}
+.object.lens.svg-item .item-art{width:14px;height:68px;margin:auto}
+.part .preview .object.lens.svg-item .shape{pointer-events:none}
+@media(prefers-reduced-motion:reduce){.object.balloon.svg-item.popping .shape{animation:none;opacity:0}}
+
 </style>
 </head>
 <body>
@@ -759,7 +772,7 @@ function impactFx(world,a,b,speed){const metal=a.type==='heavy'?a:b?.type==='hea
 function targetFx(world){if(!world.successQueued){world.successQueued=true;queueFx(world,'success',1,'success',0)}}
 function switchFx(world,p){queueFx(world,'switch',.85,'switch:'+p.id,.12)}
 function initWorld(parts){
- const world={parts:parts.map((p,i)=>({...p,id:p.id??'auto'+i,nodes:p.nodes?.map(n=>({...n})),vx:0,vy:0,spin:0,beltPhase:0,chainPhase:0,switchHeld:false,hit:false,active:false,popped:false,popAge:0,gaitPhase:0,baseA:p.a,omega:0,tilt:0,fallDir:0,baseX:p.x,baseY:p.y,runDir:1,thrust:0,loadMass:0,cargoOf:null,cut:false,fired:false,actionAge:0,extension:0,struckIds:[],fuseBurned:[]})),t:0,won:false,nextProjectile:0,audioEvents:[],audioLast:new Map(),successQueued:false};
+ const world={parts:parts.map((p,i)=>({...p,id:p.id??'auto'+i,nodes:p.nodes?.map(n=>({...n})),vx:0,vy:0,spin:0,visualPhase:0,beltPhase:0,chainPhase:0,switchHeld:false,hit:false,active:false,popped:false,popAge:0,gaitPhase:0,baseA:p.a,omega:0,tilt:0,fallDir:0,baseX:p.x,baseY:p.y,runDir:1,thrust:0,loadMass:0,cargoOf:null,cut:false,fired:false,actionAge:0,extension:0,struckIds:[],fuseBurned:[]})),t:0,won:false,nextProjectile:0,audioEvents:[],audioLast:new Map(),successQueued:false};
  for(const c of world.parts.filter(p=>p.type==='cable'))c.length=pathLength(cablePoints(c,world.parts));
  updatePower(world);return world;
 }
@@ -1263,6 +1276,7 @@ function stepWorld(world,dt=DT){
   }
  }
  updatePower(world);
+ for(const p of world.parts)if((p.powered&&(p.type==='fan'||p.type==='bell')||p.type==='rocket'&&p.thrust>0))p.visualPhase=((p.visualPhase||0)+dt*(p.type==='fan'?1800:p.type==='bell'?1058.8:1500))%360;
  world.t+=dt;
 }
 /* Browser-local saved builds. A stable key is shared by future HTML releases. */
@@ -1312,7 +1326,7 @@ function validateSave(save){
 }
 /* Portable machine snapshots. Only build data is shared, not storage IDs,
    progress, preferences, timestamps or other saved machines. */
-const SHARE_BASE='https://gvitzi.github.io/machine-workshop/machine-workshop-v0.28.html';
+const SHARE_BASE='https://gvitzi.github.io/machine-workshop/machine-workshop-v0.29.html';
 const SHARE_PREFIX='#machine=',SHARE_MAX=500000,SHARE_PART_MAX=2000;
 function packShare(save){
  const checked=validateSave(save),list=checked.parts,ids=new Map(list.map((p,i)=>[p.id,i+1]));
@@ -1354,8 +1368,8 @@ function decodeShare(token){
 }
 function makeShareLink(save){return SHARE_BASE+SHARE_PREFIX+encodeShare(packShare(save))}
 /* ============================================================
-   RENDERING & INPUT. DOM nodes use CSS classes and geometry
-   variables only. All object appearance lives in the stylesheet.
+   RENDERING & INPUT. DOM nodes handle geometry and interaction.
+   Item modules own their SVG appearance and visual state.
    ============================================================ */
 const $=id=>document.getElementById(id);
 const uppercaseEnabled=()=>document.documentElement.dataset.uppercaseText==='true';
@@ -1374,72 +1388,145 @@ const uid=()=>nextId++;
 function addIds(list){const ids=new Map(),copy=list.map(p=>{const id=uid();if(p.id!==undefined)ids.set(p.id,id);return {...p,id}});return copy.map(p=>({...p,powerTo:ids.get(p.powerTo)??p.powerTo,nodes:p.nodes?.map(n=>n.id!==undefined?{id:ids.get(n.id)??n.id}:{...n})}))}
 function current(){return LEVELS[level]}
 function counts(type){return current().stock===null?Infinity:Math.max(0,(current().stock[type]||0)-parts.filter(p=>!p.fixed&&p.type===type).length)}
-function makeObject(p,preview=false){
- const el=document.createElement('div');el.className='object '+p.type+(p.fixed?' fixed':'')+(p.type==='goal'?' goal':'');el.dataset.id=p.id??'';
- const shape=document.createElement('div');shape.className='shape';el.append(shape);
- if(separateDrive(p)){
-  const d=PARTS[p.type],shaft=document.createElement('div'),sprocket=document.createElement('div');
-  shaft.className='drive-shaft';shaft.style.width=Math.hypot(d.driveX,d.driveY)+'px';shaft.style.transform='rotate('+Math.atan2(d.driveY,d.driveX)*180/Math.PI+'deg)';el.prepend(shaft);
-  sprocket.className='drive-sprocket';sprocket.title='Drive belt connection';sprocket.style.setProperty('--hub-x',(50+100*d.driveX/d.w)+'%');sprocket.style.setProperty('--hub-y',(50+100*d.driveY/d.h)+'%');sprocket.style.setProperty('--sprocket-size',2*driveRadius(p)+'px');el.append(sprocket);
- }
- if(p.type==='conveyor'){
-  const sprocket=document.createElement('div');sprocket.className='drive-sprocket';sprocket.title='Connect a drive belt here';
-  // Same left roller anchor as existing saved chains, even when resized.
-  sprocket.style.setProperty('--hub-x','18px');sprocket.style.setProperty('--hub-y','50%');sprocket.style.setProperty('--sprocket-size',2*driveRadius(p)+'px');el.append(sprocket);
- }
- if(PARTS[p.type].socket)for(let slot=0;slot<socketCount(p);slot++){
-  const face=document.createElement('div');face.className='socket-face';face.dataset.slot=slot;face.style.left=(50+100*socketOffset(p,slot)/PARTS[p.type].w)+'%';el.append(face)
- }
- if(PARTS[p.type].electric){el.classList.add('consumer');const port=document.createElement('div');port.className='power-port';el.append(port)}
- if(p.type==='flashlight'){
-  const button=document.createElement('div');button.className='flashlight-switch';
-  if(!preview&&mode==='build'&&!p.fixed){button.setAttribute('role','button');button.tabIndex=0;button.title='Tap to toggle the flashlight';button.setAttribute('aria-label','Flashlight switch');button.addEventListener('keydown',e=>{if(e.key==='Enter'||e.code==='Space'){e.preventDefault();e.stopPropagation();toggleFlashlightBuild(p)}})}
-  button.setAttribute('aria-pressed',String(!!p.switchOn));el.append(button);
- }
- if(p.type==='spring'){
-  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('class','spring-art');svg.setAttribute('aria-hidden','true');shape.append(svg);
- }
- if(p.type==='curvedpipe'){
+// BEGIN GENERATED ITEM VISUALS
+// items/_shared.js
+// Item visuals are authored as SVG markup in local physics units.
+// Theme variables resolve inside the inline SVG, with no asset requests.
+const ITEM_VISUALS=Object.create(null);
+const V=(type,art,update=null,mount=null)=>{ITEM_VISUALS[type]={art,update,mount}};
+const C=(x,y,r,fill,stroke='metal-edge',sw=1.5)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="var(--${fill})" stroke="var(--${stroke})" stroke-width="${sw}"/>`;
+const R=(x,y,w,h,fill,stroke='metal-edge',rx=3,sw=1.5)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="var(--${fill})" stroke="var(--${stroke})" stroke-width="${sw}"/>`;
+const P=(d,fill='none',stroke='metal-edge',sw=1.5,extra='')=>`<path d="${d}" fill="${fill==='none'?'none':'var(--'+fill+')'}" stroke="var(--${stroke})" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" ${extra}/>`;
+const G=(name,art)=>`<g data-layer="${name}">${art}</g>`;
+const repeat=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
+const around=(n,x,y,f)=>repeat(n,i=>`<g transform="rotate(${i*360/n} ${x} ${y})">${f(i)}</g>`);
+const layer=(svg,name)=>svg.querySelector?.('[data-layer="'+name+'"]');
+const transform=(svg,name,value)=>layer(svg,name)?.setAttribute('transform',value);
+const turn=(svg,name,angle,x,y)=>transform(svg,name,`rotate(${angle} ${x} ${y})`);
+const show=(svg,name,val)=>layer(svg,name)?.setAttribute('visibility',val?'visible':'hidden');
+const metalCase=(w,h)=>R(1,1,w-2,h-2,'metal','metal-edge',6)+P('M6 5 H'+(w-6),'none','metal-glint',2);
+const rotor=(cx,cy,r,blade='fan')=>around(3,cx,cy,()=>P(`M ${cx} ${cy} Q ${cx-r*.85} ${cy-r*.4} ${cx-r*.35} ${cy-r*.91} Q ${cx+r*.32} ${cy-r*1.05} ${cx+r*.26} ${cy-r*.38} Z`,blade,'fan-edge',1.2));
+const sprocket=(cx,cy,r)=>around(12,cx,cy,()=>R(cx-r*.12,cy-r,r*.24,r*.28,'metal-edge','metal-edge',1,0))+C(cx,cy,r*.81,'metal','metal-edge',1.6)+around(6,cx,cy,()=>C(cx,cy-r*.51,r*.11,'heavy','metal-edge',.8))+C(cx,cy,r*.24,'metal-glint','metal-edge',1.5);
+
+// items/ball.js
+V('ball',()=>C(15,15,14,'red','red-edge',1.6)+P('M5 12 Q6 5 13 4','none','red-glint',3)+P('M19 26 Q25 23 26 17','none','red-edge',1.7));
+
+// items/balloon.js
+V('balloon',()=>C(19,18,17,'balloon','balloon-edge',1.8)+P('M8 15 Q9 7 17 6','none','balloon-glint',3)+P('M19 33 l-4 6 h8 Z','balloon-edge','balloon-edge',1));
+
+// items/bell.js
+V('bell',()=>G('bell',P('M7 39 Q12 34 12 22 Q12 4 26 3 Q40 4 40 22 Q40 34 45 39Z','goal','goal-edge',2)+P('M14 27 Q14 9 23 8','none','lamp-on',2)+R(6,37,40,5,'goal-edge','goal-edge',2)+C(26,44,4,'goal-edge','goal-edge',.8)),(svg,p)=>turn(svg,'bell',p.powered?Math.sin((p.visualPhase||0)*Math.PI/180)*10:0,26,3));
+
+// items/boxing.js
+V('boxing',()=>R(1,5,26,32,'metal','metal-edge',5,2)+R(4,0,18,12,'red','red-edge',4,2)+G('coil',P('M27 16 H55 M27 26 H55','none','spring-edge',2)+repeat(5,i=>P('M'+(27+i*6)+' 16 l5 10','none','metal-glint',2.5)))+G('fist',P('M53 10 Q55 4 68 4 H77 Q89 4 89 19 V29 Q89 38 77 38 H64 Q55 45 53 36Z','red','red-edge',2)+R(50,11,8,24,'rubber','red-edge',3)+P('M61 11 Q69 7 78 10','none','red-glint',2)),(svg,p)=>{const e=p.extension||0;transform(svg,'coil',`translate(27 0) scale(${(30+e)/30} 1) translate(-27 0)`);transform(svg,'fist',`translate(${e} 0)`)});
+
+// items/brick.js
+V('brick',(w)=>R(1,1,w-2,34,'red','red-edge',2)+P('M2 18 H'+(w-2),'none','wood-glint',2)+repeat(Math.ceil(w/28),i=>{let x=i*28+14;return (x<w-2?P('M'+x+' 2 V17','none','wood-glint',2):'')+(x+14<w-2?P('M'+(x+14)+' 19 V34','none','wood-glint',2):'')})+P('M3 3 H'+(w-3),'none','red-glint',1));
+
+// items/bucket.js
+V('bucket',()=>P('M10 13 Q10 -6 32 -6 Q54 -6 54 13','none','metal-edge',2.7)+P('M2 11 L62 11 L53 50 L11 50Z','bucket','bucket-edge',2)+P('M5 13 H59','none','metal-glint',4)+P('M12 19 L17 45','none','metal-glint',2));
+
+// items/bumper.js
+V('bumper',()=>C(29,29,27,'rubber','rubber-edge',3)+C(29,29,19,'rubber-edge','rubber',2)+C(29,29,13,'rubber','rubber-edge',1.5)+C(29,29,4,'metal-glint','rubber-edge'));
+
+// items/cable.js
+V('cable',(w)=>P('M2 2.5 H'+(w-2),'none','cable-edge',5)+`<path d="M2 2.5 H${w-2}" stroke="var(--cable)" stroke-width="3" stroke-dasharray="4 3"/>`);
+
+// items/candle.js
+V('candle',()=>R(5,16,14,31,'wood-glint','wood-edge',3)+P('M8 19 V42','none','surface',1.4)+P('M12 17 V11','none','metal-edge',1.8));
+
+// items/cannon.js
+V('cannon',()=>P('M4 20 Q6 5 17 5 Q27 4 39 11 L72 16 V26 L39 31 Q27 38 17 37 Q6 37 4 24Z','heavy','metal-edge',2)+P('M10 15 Q19 8 36 14 L66 18','none','metal-glint',2)+R(20,5,6,32,'metal-edge','metal-edge',2)+R(69,12,10,18,'metal','metal-edge',3,2)+P('M76 16 V26','none','metal-edge',2));
+
+// items/cat.js
+const catLeg=(x,y,fill)=>P(`M${x} ${y} v10 q0 3 5 3 h3`,'none',fill,5);
+V('cat',()=>G('tail',P('M13 20 Q-5 16 4 5','none','cat-edge',5)+P('M13 20 Q-5 16 4 5','none','cat',2.5))+G('far-hind',catLeg(16,24,'cat-edge'))+G('far-front',catLeg(43,24,'cat-edge'))+P('M7 19 Q7 8 26 9 Q38 9 47 18 L47 26 Q36 34 17 30 Q6 28 7 19Z','cat','cat-edge',1.5)+G('near-hind',catLeg(20,25,'cat'))+G('near-front',catLeg(48,25,'cat'))+P('M36 8 L36 0 L45 6 L52 6 L59 0 L60 12 Q65 22 55 27 Q42 29 36 20Z','cat','cat-edge',1.5)+C(44,15,1.6,'cat-edge','cat-edge',0)+C(55,15,1.6,'cat-edge','cat-edge',0)+P('M49 19 l2 2 2 -2','none','cat-edge',1.1),(svg,p)=>{const step=p.active&&Math.abs(p.vx||0)>8?Math.sin(p.gaitPhase||0)*38:0;for(const [name,x,y,a] of [['far-hind',16,24,-step],['far-front',43,24,step],['near-hind',20,25,step],['near-front',48,25,-step]])turn(svg,name,a,x,y);turn(svg,'tail',step*.3,13,20)});
+
+// items/conveyor.js
+V('conveyor',(w)=>R(1,1,w-2,22,'belt-edge','metal-edge',11)+C(18,12,9,'metal')+C(w-12,12,9,'metal')+P('M12 5 H'+(w-12)+' M12 19 H'+(w-12),'none','belt',6)+`<path data-layer="top-tread" d="M12 5 H${w-12}" stroke="var(--metal-glint)" stroke-width="4" stroke-dasharray="3 11"/><path data-layer="return-tread" d="M12 19 H${w-12}" stroke="var(--metal-glint)" stroke-width="4" stroke-dasharray="3 11"/>`,(svg,p)=>{layer(svg,'top-tread')?.setAttribute('stroke-dashoffset',-(p.beltPhase||0));layer(svg,'return-tread')?.setAttribute('stroke-dashoffset',p.beltPhase||0)});
+
+// items/crate.js
+V('crate',()=>R(1,1,42,42,'wood','wood-edge',2,2)+repeat(3,i=>P('M2 '+(11+i*11)+' H42','none','wood-edge',1))+P('M4 4 L40 40 M40 4 L4 40','none','wood-edge',5)+P('M4 3 H40','none','wood-glint',1.5)+around(4,22,22,()=>C(5,5,1.5,'metal','wood-edge',.5)));
+
+// items/curvedpipe.js
+function drawCurvedPipeArt(shape){
   const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 124 124');svg.setAttribute('class','pipe-art');
   // Fill only the quarter-turn channel between the two rails, keeping both mouths open.
   const channel=document.createElementNS(ns,'path');channel.setAttribute('class','pipe-channel');channel.setAttribute('d','M 2 35 A 87 87 0 0 1 89 122 L 35 122 A 33 33 0 0 0 2 89 Z');svg.append(channel);
   for(const [r,cls] of [[33,'pipe-rail'],[87,'pipe-rail']]){const path=document.createElementNS(ns,'path');path.setAttribute('class',cls);path.setAttribute('d','M 2 '+(122-r)+' A '+r+' '+r+' 0 0 1 '+(2+r)+' 122');svg.append(path)}shape.append(svg);
  }
- if(p.type==='cat'){
-  const rig=document.createElement('div');rig.className='cat-rig';
-  const tail=document.createElement('div');tail.className='tail';rig.append(tail);
-  for(const depth of ['far','near'])for(const position of ['hind','front']){
-   const leg=document.createElement('div');leg.className='cat-leg '+depth+' '+position;rig.append(leg)
-  }
-  rig.append(shape);el.append(rig);
- }
- if(p.type==='balloon'){const burst=document.createElement('div');burst.className='burst';for(let i=0;i<8;i++){const shard=document.createElement('i');shard.className='burst-piece';burst.append(shard)}el.append(burst)}
- if(p.type==='cannon'){const band=document.createElement('div');band.className='barrel-band';shape.append(band)}
- if(p.type==='cannon'||p.type==='boxing'){
-  for(const name of p.type==='cannon'?['cannon-fuse','cannon-puff']:['glove-coil','glove-fist']){
-   const detail=document.createElement('div');detail.className=name;el.append(detail)
-  }
- }
- if(p.type==='igniter'){const panel=document.createElement('div');panel.className='igniter-panel';shape.append(panel)}
- if(p.type==='candle'||p.type==='igniter'){const mark=document.createElement('div');mark.className='ignition-mark';el.append(mark)}
- if(p.type==='rocket'){const flame=document.createElement('div');flame.className='flame';el.prepend(flame)}
- if(p.type==='scissors')drawScissorsArt(shape);
- if(p.type==='bucket'){const h=document.createElement('div');h.className='handle';el.prepend(h)}
- if(p.type==='lens'){const grip=document.createElement('div');grip.className='lens-handle';el.prepend(grip)}
- if(p.type==='fan'){
-  const g=fanGuideGeometry(),ns='http://www.w3.org/2000/svg',wind=document.createElementNS(ns,'svg');
-  wind.setAttribute('class','wind');wind.setAttribute('viewBox','0 0 '+g.width+' '+g.height);wind.setAttribute('aria-hidden','true');
-  wind.style.left='calc(50% + '+g.start+'px)';wind.style.width=g.width+'px';wind.style.height=g.height+'px';
-  const region=document.createElementNS(ns,'polygon');region.setAttribute('class','air-region');region.setAttribute('points',g.points.map(p=>p.join(',')).join(' '));wind.append(region);
-  const arrow=document.createElementNS(ns,'path'),x=g.width-15,y=g.height/2;arrow.setAttribute('class','air-arrow');arrow.setAttribute('d','M '+(x-23)+' '+y+' H '+x+' M '+(x-8)+' '+(y-7)+' L '+x+' '+y+' L '+(x-8)+' '+(y+7));wind.append(arrow);
-  el.prepend(wind);
- }
- if(p.type==='seesaw'){const pivot=document.createElement('div');pivot.className='pivot';el.prepend(pivot)}
- if(p.objective)el.classList.add('goal-lamp');
- if(p.type==='goal'||p.objective){const l=document.createElement('div');l.className='goal-label';l.textContent='TARGET';el.append(l)}
- updateGeometry(el,p,preview);
- return el;
-}
+V('curvedpipe',null,null,drawCurvedPipeArt);
+
+// items/domino.js
+V('domino',()=>R(1,1,13,62,'red','red-edge',2)+P('M4 5 V59','none','red-glint',1.2)+P('M3 32 H12','none','red-edge',1)+C(7.5,14,2.2,'red-edge','red-edge',0)+C(7.5,50,2.2,'red-edge','red-edge',0));
+
+// items/drivebelt.js
+V('drivebelt',(w)=>`<rect x="3" y="3" width="${w-6}" height="6" rx="3" fill="none" stroke="var(--metal-edge)" stroke-width="5" stroke-dasharray="5 3"/>`+P('M9 6 H'+(w-9),'none','metal-glint',1.5));
+
+// items/fan.js
+V('fan',()=>C(28,28,26,'metal-glint','fan-edge',3)+G('blades',rotor(28,28,23))+C(28,28,6,'metal-edge','fan-edge')+P('M 3 28 H 53 M 28 3 V 53','none','fan-edge',.7)+`<circle cx="28" cy="28" r="18" fill="none" stroke="var(--fan-edge)" stroke-width=".7"/>`,(svg,p)=>turn(svg,'blades',p.visualPhase||0,28,28));
+
+// items/flashlight.js
+V('flashlight',()=>R(1,5,57,24,'metal','metal-edge',6)+repeat(4,i=>P('M'+(8+i*8)+' 8 V26','none','metal-edge',1))+G('lens',R(57,1,14,32,'goal','metal-edge',4,2)),(svg,p)=>layer(svg,'lens')?.firstElementChild?.setAttribute('fill',p.powered||p.switchOn?'var(--lamp-on)':'var(--goal)'));
+
+// items/floor.js
+V('floor',(w)=>R(1,1,w-2,14,'metal','metal-edge',2)+P('M5 4 H'+(w-5),'none','metal-glint',2)+repeat(Math.ceil(w/36),i=>i*36+8<w-4?C(i*36+8,9,1.4,'metal-edge','metal-edge',0):''));
+
+// items/fuse.js
+V('fuse',(w)=>P('M2 2.5 H'+(w-2),'none','fuse-edge',5)+P('M2 2.5 H'+(w-2),'none','fuse-cord',2.5));
+
+// items/gear.js
+V('gear',()=>G('gear',sprocket(29,29,28)),(svg,p)=>turn(svg,'gear',p.spin||0,29,29));
+
+// items/generator.js
+V('generator',()=>metalCase(64,56)+R(7,9,18,35,'heavy','metal-edge',3)+repeat(5,i=>P('M10 '+(13+i*6)+' H22','none','metal-glint',2))+G('status',C(16,49,3,'success','metal-edge',1))+R(32,11,26,34,'metal-glint','metal-edge',5),(svg,p)=>show(svg,'status',p.active));
+
+// items/goal.js
+V('goal',()=>`<circle cx="39" cy="39" r="36" fill="var(--goal)" fill-opacity=".14" stroke="var(--goal-edge)" stroke-width="2.5" stroke-dasharray="7 4"/>`+C(39,39,16,'goal','goal-edge',2)+G('hit',C(39,39,16,'success','success',2)),(svg,p)=>show(svg,'hit',p.hit));
+
+// items/heavy.js
+V('heavy',()=>C(20,20,19,'heavy','heavy-edge',2)+P('M7 17 Q8 7 19 6','none','heavy-glint',5)+P('M23 35 Q34 32 35 21','none','heavy-edge',2));
+
+// items/igniter.js
+V('igniter',()=>R(2,13,36,24,'goal','goal-edge',6,2)+R(7,17,26,16,'lamp-on','goal-edge',3,1)+P('M7 13 V5 H15 M33 13 V5 H25','none','metal-edge',3)+P('M22 18 l-8 8 h6 l-2 6 9 -10 h-6 Z','goal-edge','goal-edge',.6));
+
+// items/lamp.js
+V('lamp',()=>G('bulb',P('M9 35 Q1 26 3 17 Q6 1 21 1 Q36 1 39 17 Q41 26 33 35 L30 39 H12 Z','lamp-off','metal-edge',1.5)+P('M9 20 Q9 8 19 7','none','metal-glint',2.5)+P('M15 35 L19 24 H23 L27 35','none','metal-edge',1.2))+R(13,39,16,12,'metal','metal-edge',2)+repeat(2,i=>P('M14 '+(43+i*4)+' H28','none','metal-glint',1.6)),(svg,p)=>{const b=layer(svg,'bulb');b?.firstElementChild?.setAttribute('fill',p.active?'var(--lamp-on)':'var(--lamp-off)');if(b)b.style.filter=p.active?'drop-shadow(0 0 8px var(--lamp-glow))':''});
+
+// items/laser.js
+V('laser',()=>R(1,5,50,24,'red','red-edge',5,2)+P('M6 8 H43','none','red-glint',2)+G('lens',R(50,2,13,30,'red-edge','metal-edge',3,2)),(svg,p)=>layer(svg,'lens')?.firstElementChild?.setAttribute('fill',p.powered?'var(--red-glint)':'var(--red-edge)'));
+
+// items/lens.js
+V('lens',()=>P('M27 56 L43 82','none','wood-edge',15)+P('M27 56 L43 82','none','wood',10)+`<ellipse cx="7" cy="34" rx="29" ry="32" fill="var(--metal-glint)" fill-opacity=".45" stroke="var(--metal-edge)" stroke-width="4"/>`+P('M-12 23 Q-7 9 7 8','none','surface',3));
+
+// items/magnet.js
+V('magnet',()=>P('M51 8 H29 A22 22 0 0 0 29 52 H51','none','magnet-edge',15)+P('M51 8 H29 A22 22 0 0 0 29 52 H51','none','magnet',11)+R(44,1,13,14,'metal-glint','metal-edge',1)+R(44,45,13,14,'metal-glint','metal-edge',1));
+
+// items/mirror.js
+V('mirror',(w)=>R(1,1,w-2,8,'metal-glint','metal-edge',2)+P('M4 2.5 H'+(w-4),'none','surface',1.5)+P('M4 7 H'+(w-4),'none','fan',1));
+
+// items/outlet.js
+V('outlet',()=>R(1,1,40,40,'socket','socket-edge',6,2)+P('M5 5 H37','none','metal-glint',2)+C(7,35,2,'success','success',0));
+
+// items/pin.js
+V('pin',()=>P('M12 1 L22 36 L18 48 H6 L2 36 Z','metal','metal-edge',1.6)+P('M12 5 L9 34','none','metal-glint',2)+R(3,38,18,11,'metal-edge','metal-edge',2));
+
+// items/pipe.js
+V('pipe',(w)=>`<rect width="${w}" height="62" fill="var(--pipe-fill)"/>`+P('M0 3.5 H'+w+' M0 58.5 H'+w,'none','fan-edge',7)+P('M0 1.5 H'+w+' M0 56.5 H'+w,'none','fan',2));
+
+// items/plank.js
+V('plank',(w)=>R(1,1,w-2,10,'metal','metal-edge',2)+P('M5 3 H'+(w-5),'none','metal-glint',1.8)+C(6,6,1.5,'metal-edge','metal-edge',0)+C(w-6,6,1.5,'metal-edge','metal-edge',0));
+
+// items/pulley.js
+V('pulley',()=>C(22,22,21,'metal','metal-edge',2)+C(22,22,16,'cable-edge','metal-glint',2)+C(22,22,12,'metal')+around(4,22,22,()=>P('M22 12 V18','none','metal-glint',3))+C(22,22,4,'metal-edge'));
+
+// items/ramp.js
+V('ramp',(w)=>R(1,1,w-2,10,'wood','wood-edge',2)+P('M5 3 H'+(w-5),'none','wood-glint',1.3)+P('M5 8 H'+(w-5),'none','wood-edge',.7)+C(6,6,1.5,'wood-edge','wood-edge',0)+C(w-6,6,1.5,'wood-edge','wood-edge',0));
+
+// items/rocket.js
+V('rocket',()=>P('M17 1 Q30 16 27 49 L33 63 L23 59 L17 67 L11 59 L1 63 L7 49 Q4 16 17 1Z','rocket','rocket-edge',1.8)+P('M17 5 Q9 20 10 39','none','red-glint',2.5)+C(17,25,7,'metal-glint','rocket-edge',1.8)+P('M11 52 H23','none','rocket-edge',2));
+
+// items/scissors.js
 // Each blade and finger loop is one rotating half around the same pivot.
 function drawScissorsArt(shape){
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 64 38');svg.setAttribute('class','scissors-art');svg.setAttribute('aria-hidden','true');
@@ -1455,6 +1542,22 @@ function drawScissorsArt(shape){
  add(svg,'path','scissor-screw',{d:'M 28.5 19 H 31.5'});
  shape.append(svg);
 }
+
+V('scissors',null,null,drawScissorsArt);
+
+// items/seesaw.js
+V('seesaw',(w)=>R(1,1,w-2,12,'wood','wood-edge',3)+P('M5 4 H'+(w-5),'none','wood-glint',1.4)+C(w/2,7,5,'metal-glint','metal-edge',1.5));
+
+// items/sensor.js
+V('sensor',()=>metalCase(56,50)+G('detector',R(3,8,13,34,'heavy','metal-edge',3,2)+P('M7 12 V38','none','metal-glint',1.5)),(svg,p)=>layer(svg,'detector')?.firstElementChild?.setAttribute('fill',p.active?'var(--success)':'var(--heavy)'));
+
+// items/splitter.js
+V('splitter',()=>R(1,1,120,40,'socket','socket-edge',6,2)+P('M6 5 H116','none','metal-glint',2)+G('status',C(7,35,2.5,'success','success',0)),(svg,p)=>show(svg,'status',p.powered));
+
+// items/spotlight.js
+V('spotlight',()=>P('M1 10 H18 L58 2 H70 V32 H58 L18 24 H1 Z','heavy','metal-edge',2)+P('M20 12 L58 5','none','metal-glint',2)+G('lens',R(58,1,13,32,'goal','metal-edge',4,2)),(svg,p)=>layer(svg,'lens')?.firstElementChild?.setAttribute('fill',p.powered?'var(--lamp-on)':'var(--goal)'));
+
+// items/spring.js
 // Each compression coil has a rear half-turn and an overlapping front half-turn.
 function drawSpringArt(svg,width){
  const ns='http://www.w3.org/2000/svg',count=Math.max(1,Math.round(width/34)),step=width/count;
@@ -1478,11 +1581,99 @@ function drawSpringArt(svg,width){
  add('rect','spring-launch',{x:.75,y:.75,width:width-1.5,height:7,rx:2});
  add('path','spring-direction',{d:arrows});
 }
+
+V('spring',null,null,shape=>{const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('class','spring-art');svg.setAttribute('aria-hidden','true');shape.append(svg)});
+
+// items/switch.js
+V('switch',()=>R(1,1,60,32,'socket','socket-edge',6,2)+G('button',R(5,-4,23,19,'switch','red-edge',4,2)+P('M8 0 H25','none','red-glint',1.5))+G('status',C(7,29,2.6,'success','success',0)),(svg,p)=>{transform(svg,'button',p.active?'translate(0 4)':'translate(0 0)');show(svg,'status',p.active);layer(svg,'button')?.firstElementChild?.setAttribute('fill',p.active?'var(--success)':'var(--switch)')});
+
+// items/trampoline.js
+V('trampoline',(w)=>P('M'+(w*.14)+' 12 v10 M'+(w*.86)+' 12 v10','none','metal-edge',4)+R(1,1,w-2,13,'fan','metal-edge',6,2)+repeat(Math.floor((w-12)/8),i=>P('M'+(8+i*8)+' 4 v7','none','metal-glint',1.4)));
+
+// items/turbine.js
+V('turbine',()=>C(38,38,36,'metal','metal-edge',2.6)+G('blades',rotor(38,38,33))+C(38,38,7,'metal-glint'),(svg,p)=>turn(svg,'blades',p.spin||0,38,38));
+
+// items/wheel.js
+V('wheel',()=>G('wheel',C(32,32,30,'heavy','metal-edge',3)+around(12,32,32,()=>P('M32 3 V9','none','metal-glint',2))+C(32,32,23,'metal')+around(5,32,32,()=>P('M32 12 V24','none','metal-glint',4))+C(32,32,9,'metal-glint')),(svg,p)=>turn(svg,'wheel',p.spin||0,32,32));
+
+// items/winch.js
+V('winch',()=>metalCase(56,56)+G('drum',C(28,28,25,'metal','metal-edge',2)+C(28,28,19,'cable','cable-edge',2)+around(12,28,28,()=>P('M28 10 L32 19','none','cable-edge',2))+C(28,28,8,'metal-glint')),(svg,p)=>turn(svg,'drum',p.spin||0,28,28));
+
+// items/_runtime.js
+// The same renderer is called for the inventory, ghost and board.
+// Only geometry changes rebuild markup; animation updates named layer attributes.
+function mountItemVisual(el,shape,p){
+ const visual=ITEM_VISUALS[p.type];
+ if(!visual)return;
+ if(visual.mount){visual.mount(shape);return}
+ el.classList.add('svg-item');
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ svg.setAttribute('class','item-art');svg.setAttribute('aria-hidden','true');
+ shape.append(svg);el.itemArt=svg;
+}
+function refreshItemVisual(el,p,d){
+ const svg=el.itemArt,visual=ITEM_VISUALS[p.type];if(!svg||!visual)return;
+ const geometry=d.w+'x'+d.h;
+ if(el.dataset.visualGeometry!==geometry){
+  svg.setAttribute('viewBox','0 0 '+d.w+' '+d.h);
+  svg.innerHTML=visual.art(d.w,d.h);
+  el.dataset.visualGeometry=geometry;
+ }
+ visual.update?.(svg,p,d);
+}
+// END GENERATED ITEM VISUALS
+function makeObject(p,preview=false){
+ const el=document.createElement('div');el.className='object '+p.type+(p.fixed?' fixed':'')+(p.type==='goal'?' goal':'');el.dataset.id=p.id??'';
+ const shape=document.createElement('div');shape.className='shape';el.append(shape);mountItemVisual(el,shape,p);
+ if(separateDrive(p)){
+  const d=PARTS[p.type],shaft=document.createElement('div'),sprocket=document.createElement('div');
+  shaft.className='drive-shaft';shaft.style.width=Math.hypot(d.driveX,d.driveY)+'px';shaft.style.transform='rotate('+Math.atan2(d.driveY,d.driveX)*180/Math.PI+'deg)';el.prepend(shaft);
+  sprocket.className='drive-sprocket';sprocket.title='Drive belt connection';sprocket.style.setProperty('--hub-x',(50+100*d.driveX/d.w)+'%');sprocket.style.setProperty('--hub-y',(50+100*d.driveY/d.h)+'%');sprocket.style.setProperty('--sprocket-size',2*driveRadius(p)+'px');el.append(sprocket);
+ }
+ if(p.type==='conveyor'){
+  const sprocket=document.createElement('div');sprocket.className='drive-sprocket';sprocket.title='Connect a drive belt here';
+  // Same left roller anchor as existing saved chains, even when resized.
+  sprocket.style.setProperty('--hub-x','18px');sprocket.style.setProperty('--hub-y','50%');sprocket.style.setProperty('--sprocket-size',2*driveRadius(p)+'px');el.append(sprocket);
+ }
+ if(PARTS[p.type].socket)for(let slot=0;slot<socketCount(p);slot++){
+  const face=document.createElement('div');face.className='socket-face';face.dataset.slot=slot;face.style.left=(50+100*socketOffset(p,slot)/PARTS[p.type].w)+'%';el.append(face)
+ }
+ if(PARTS[p.type].electric){el.classList.add('consumer');const port=document.createElement('div');port.className='power-port';el.append(port)}
+ if(p.type==='flashlight'){
+  const button=document.createElement('div');button.className='flashlight-switch';
+  if(!preview&&mode==='build'&&!p.fixed){button.setAttribute('role','button');button.tabIndex=0;button.title='Tap to toggle the flashlight';button.setAttribute('aria-label','Flashlight switch');button.addEventListener('keydown',e=>{if(e.key==='Enter'||e.code==='Space'){e.preventDefault();e.stopPropagation();toggleFlashlightBuild(p)}})}
+  button.setAttribute('aria-pressed',String(!!p.switchOn));el.append(button);
+ }
+
+
+ if(p.type==='balloon'){const burst=document.createElement('div');burst.className='burst';for(let i=0;i<8;i++){const shard=document.createElement('i');shard.className='burst-piece';burst.append(shard)}el.append(burst)}
+ if(p.type==='cannon'){
+  for(const name of ['cannon-fuse','cannon-puff']){
+   const detail=document.createElement('div');detail.className=name;el.append(detail)
+  }
+ }
+ if(p.type==='candle'||p.type==='igniter'){const mark=document.createElement('div');mark.className='ignition-mark';el.append(mark)}
+ if(p.type==='rocket'){const flame=document.createElement('div');flame.className='flame';el.prepend(flame)}
+ if(p.type==='fan'){
+  const g=fanGuideGeometry(),ns='http://www.w3.org/2000/svg',wind=document.createElementNS(ns,'svg');
+  wind.setAttribute('class','wind');wind.setAttribute('viewBox','0 0 '+g.width+' '+g.height);wind.setAttribute('aria-hidden','true');
+  wind.style.left='calc(50% + '+g.start+'px)';wind.style.width=g.width+'px';wind.style.height=g.height+'px';
+  const region=document.createElementNS(ns,'polygon');region.setAttribute('class','air-region');region.setAttribute('points',g.points.map(p=>p.join(',')).join(' '));wind.append(region);
+  const arrow=document.createElementNS(ns,'path'),x=g.width-15,y=g.height/2;arrow.setAttribute('class','air-arrow');arrow.setAttribute('d','M '+(x-23)+' '+y+' H '+x+' M '+(x-8)+' '+(y-7)+' L '+x+' '+y+' L '+(x-8)+' '+(y+7));wind.append(arrow);
+  el.prepend(wind);
+ }
+ if(p.type==='seesaw'){const pivot=document.createElement('div');pivot.className='pivot';el.prepend(pivot)}
+ if(p.objective)el.classList.add('goal-lamp');
+ if(p.type==='goal'||p.objective){const l=document.createElement('div');l.className='goal-label';l.textContent='TARGET';el.append(l)}
+ updateGeometry(el,p,preview);
+ return el;
+}
 function updateGeometry(el,p,preview=false){
  const d=partSpec(p),s=el.style;
  s.setProperty('--w',d.w+'px');s.setProperty('--h',d.h+'px');
  s.setProperty('--a',(p.a+(['ball','heavy'].includes(p.type)?p.spin||0:0))+'deg');
  s.setProperty('--spin',(p.spin||0)+'deg');
+ refreshItemVisual(el,p,d);
  if(p.type==='spring'&&el.dataset.springWidth!==String(d.w)){
   drawSpringArt(el.querySelector('.spring-art'),d.w);el.dataset.springWidth=String(d.w);
  }
@@ -1500,6 +1691,7 @@ function updateGeometry(el,p,preview=false){
  if(p.type==='cat'){const stride=Math.sin(p.gaitPhase||0)*38;s.setProperty('--gait-angle',stride+'deg');s.setProperty('--gait-opposite',-stride+'deg');s.setProperty('--tail-angle',(-42+Math.cos(p.gaitPhase||0)*15)+'deg')}
  if(p.type==='cannon'){const age=p.actionAge||0,fade=clamp((age-.85)/.38,0,1);el.classList.toggle('fired',!!p.fired);el.classList.toggle('burning',!!p.active&&!p.fired);el.classList.toggle('firing',!!p.fired&&fade<1);s.setProperty('--fuse-travel',(clamp(age/.85,0,1)*14)+'px');s.setProperty('--puff-opacity',String(1-fade));s.setProperty('--puff-travel',(fade*20)+'px');s.setProperty('--puff-scale',String(1+fade*.7));s.setProperty('--recoil',(-5*(1-fade))+'px')}
  if(p.type==='boxing')s.setProperty('--extension',(p.extension||0)+'px');
+ if(p.type==='rocket')s.setProperty('--flame-scale',String(.85+.15*Math.cos(rad(p.visualPhase||0))));
  el.classList.toggle('reverse',p.type==='cat'&&p.runDir<0);el.classList.toggle('thrusting',p.type==='rocket'&&p.thrust>0);
 }
 function drawWrappedRope(el,pts,route){
@@ -2203,7 +2395,7 @@ window.addEventListener('keydown',e=>{
 });
 /* Installable offline shell. The game itself remains a standalone HTML file.
    For every new release, update APP_HTML and the service-worker precache version. */
-const APP_HTML='machine-workshop-v0.28.html';
+const APP_HTML='machine-workshop-v0.29.html';
 const OFFLINE_FILES=[APP_HTML,'manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png',...Object.values(AUDIO_FILES).map(f=>'audio/'+f)];
 function releaseVersion(name){
  const match=String(name).match(/^machine-workshop-v(\d+(?:\.\d+)+)\.html$/);return match?match[1].split('.').map(Number):null;

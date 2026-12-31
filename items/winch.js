@@ -1,0 +1,1 @@
+V('winch',()=>metalCase(56,56)+G('drum',C(28,28,25,'metal','metal-edge',2)+C(28,28,19,'cable','cable-edge',2)+around(12,28,28,()=>P('M28 10 L32 19','none','cable-edge',2))+C(28,28,8,'metal-glint')),(svg,p)=>turn(svg,'drum',p.spin||0,28,28));

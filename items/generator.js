@@ -1,0 +1,1 @@
+V('generator',()=>metalCase(64,56)+R(7,9,18,35,'heavy','metal-edge',3)+repeat(5,i=>P('M10 '+(13+i*6)+' H22','none','metal-glint',2))+G('status',C(16,49,3,'success','metal-edge',1))+R(32,11,26,34,'metal-glint','metal-edge',5),(svg,p)=>show(svg,'status',p.active));

@@ -1,0 +1,1 @@
+V('trampoline',(w)=>P('M'+(w*.14)+' 12 v10 M'+(w*.86)+' 12 v10','none','metal-edge',4)+R(1,1,w-2,13,'fan','metal-edge',6,2)+repeat(Math.floor((w-12)/8),i=>P('M'+(8+i*8)+' 4 v7','none','metal-glint',1.4)));

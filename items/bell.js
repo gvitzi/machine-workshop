@@ -1,0 +1,1 @@
+V('bell',()=>G('bell',P('M7 39 Q12 34 12 22 Q12 4 26 3 Q40 4 40 22 Q40 34 45 39Z','goal','goal-edge',2)+P('M14 27 Q14 9 23 8','none','lamp-on',2)+R(6,37,40,5,'goal-edge','goal-edge',2)+C(26,44,4,'goal-edge','goal-edge',.8)),(svg,p)=>turn(svg,'bell',p.powered?Math.sin((p.visualPhase||0)*Math.PI/180)*10:0,26,3));

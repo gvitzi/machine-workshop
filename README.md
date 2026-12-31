@@ -26,6 +26,20 @@ The versioned HTML file contains the game UI and physics simulation. `index.html
 Run the automated tests with Node.js:
 
 ```sh
-node tests/workshop-v028.cjs
-node tests/pwa-v028.cjs
+node tests/workshop-v029.cjs
+node tests/pwa-v029.cjs
 ```
+
+### SVG item visuals
+
+Every item has an authoring module in `items/<type>.js`. Use shared theme tokens and SVG layers, and keep the item's animation in its module's update callback. Coordinates are the existing physics units. The inventory, ghost and placed item all use the same visual renderer. Dynamic cords and interactive connectors remain separate from the item body.
+
+After changing modules, run `python3 tools/bundle-visuals.py` to embed them into both current HTML entry points. There are no runtime SVG requests, so offline play and historical version links remain self-contained. Layer updates do not rebuild SVG markup unless the item's dimensions change.
+
+Additional visual regression checks:
+
+```sh
+node tests/visuals-v029.cjs
+```
+
+The optional browser integration test is `python3 tests/svg-browser.py` (requires Playwright, Chromium and a local server on port 8768 serving the repository as `/machine-workshop/`).
