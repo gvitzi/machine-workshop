@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="en" data-theme="workshop">
+<html lang="en" data-theme="workshop" data-channel="stable">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Machine Workshop v0.28</title>
+<title>Machine Workshop v0.29</title>
 <meta name="theme-color" content="#263d3e">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="canonical" href="./machine-workshop-v0.28.html">
+<link rel="canonical" href="./machine-workshop-v0.29.html">
 <script id="install-capture">
 // Capture the browser event before the main game initializes.
 window.workshopInstallPrompt=null;
@@ -100,6 +100,7 @@ h1{margin:0;font-size:clamp(17px,2.5vw,25px);letter-spacing:-.6px}
 .settings-row{display:flex;align-items:center;justify-content:space-between;gap:14px}
 .settings-row label{font-weight:700}
 .settings-row select{min-width:132px}
+.release-channel{display:grid;gap:8px}.release-channel p{margin:0}.release-channel #switchChannel{width:100%}.release-channel select{max-width:100%}
 .audio-mute[aria-pressed="true"]{opacity:.7}
 .audio-setting{display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px 12px}
 .audio-setting label{font-weight:700}
@@ -610,6 +611,7 @@ main{flex:1;min-height:0;min-width:0;display:flex;flex-direction:column;overflow
 <dialog class="saves-dialog settings-dialog" id="settingsDialog" aria-labelledby="settingsTitle">
  <div class="saves-head"><h2 id="settingsTitle">Settings</h2><button id="closeSettings" type="button" aria-label="Close settings">✕</button></div>
  <div class="saves-body">
+  <div class="share-panel release-channel"><div class="settings-row"><label for="releaseChannel">Release channel</label><select id="releaseChannel" aria-label="Release channel"><option value="stable">Stable</option><option value="alpha">Alpha / testing</option></select></div><p id="channelFeedback" class="update-feedback" role="status" aria-live="polite"></p><button id="switchChannel" type="button" disabled>Switch channel</button></div>
   <div class="settings-row"><label for="theme">Theme</label><select id="theme" aria-label="Theme"></select></div>
   <div class="settings-row"><label for="uppercaseText">Uppercase text only</label><input id="uppercaseText" type="checkbox" aria-label="Uppercase text only"></div>
   <div class="audio-setting"><label for="musicVolume">Music volume</label><output id="musicVolumeValue" for="musicVolume">35%</output><input id="musicVolume" type="range" min="0" max="100" step="1" value="35"></div>
@@ -1312,7 +1314,7 @@ function validateSave(save){
 }
 /* Portable machine snapshots. Only build data is shared, not storage IDs,
    progress, preferences, timestamps or other saved machines. */
-const SHARE_BASE='https://gvitzi.github.io/machine-workshop/machine-workshop-v0.28.html';
+const SHARE_BASE='https://gvitzi.github.io/machine-workshop/machine-workshop-v0.29.html';
 const SHARE_PREFIX='#machine=',SHARE_MAX=500000,SHARE_PART_MAX=2000;
 function packShare(save){
  const checked=validateSave(save),list=checked.parts,ids=new Map(list.map((p,i)=>[p.id,i+1]));
@@ -2203,7 +2205,7 @@ window.addEventListener('keydown',e=>{
 });
 /* Installable offline shell. The game itself remains a standalone HTML file.
    For every new release, update APP_HTML and the service-worker precache version. */
-const APP_HTML='machine-workshop-v0.28.html';
+const APP_HTML='machine-workshop-v0.29.html';
 const OFFLINE_FILES=[APP_HTML,'manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png',...Object.values(AUDIO_FILES).map(f=>'audio/'+f)];
 function releaseVersion(name){
  const match=String(name).match(/^machine-workshop-v(\d+(?:\.\d+)+)\.html$/);return match?match[1].split('.').map(Number):null;
@@ -2230,6 +2232,39 @@ async function fetchUpdateIndex(){
 function waitForWorker(worker,timeout=15000){
  if(!worker||worker.state==='activated'||worker.state==='redundant')return Promise.resolve(worker?.state==='activated');
  return new Promise(resolve=>{let timer;const done=result=>{clearTimeout(timer);worker.removeEventListener('statechange',check);resolve(result)};const check=()=>{if(worker.state==='activated')done(true);else if(worker.state==='redundant')done(false)};timer=setTimeout(()=>done(false),timeout);worker.addEventListener('statechange',check);check()});
+}
+// Channel switching is explicit. Stable and Alpha use different scoped PWAs,
+// caches and storage keys; a failed switch leaves the current game intact.
+const RELEASE_CHANNEL=document.documentElement.dataset.channel==='alpha'?'alpha':'stable';
+const RELEASE_CHANNELS=Object.freeze({stable:'Stable',alpha:'Alpha / testing'});
+function releaseChannelURL(channel,current=RELEASE_CHANNEL,href=location.href){
+ if(!Object.hasOwn(RELEASE_CHANNELS,channel)||!Object.hasOwn(RELEASE_CHANNELS,current))throw Error('Unknown release channel.');
+ const root=new URL(current==='alpha'?'../':'./',href);
+ return new URL(channel==='alpha'?'dev/':'./',root);
+}
+function initReleaseChannel(){
+ const picker=$('releaseChannel'),button=$('switchChannel'),feedback=$('channelFeedback');
+ const reset=()=>{picker.value=RELEASE_CHANNEL;button.disabled=true;feedback.textContent=RELEASE_CHANNEL==='alpha'?'Alpha is experimental. Stable saves and installation are separate.':'Stable is recommended. Alpha offers early features and may contain bugs.';};
+ reset();let switching=false;
+ picker.onchange=()=>{button.disabled=switching||picker.value===RELEASE_CHANNEL;feedback.textContent=picker.value==='alpha'?'Alpha uses a separate installation and saves. Export builds to transfer them.':'Stable uses its own installation and saves.'};
+ button.onclick=async()=>{
+  const next=picker.value;if(switching||!Object.hasOwn(RELEASE_CHANNELS,next)||next===RELEASE_CHANNEL)return;
+  if(!navigator.onLine){feedback.textContent='Connect to the internet to switch release channels.';return}
+  if(!window.confirm(uiText('Switch to '+RELEASE_CHANNELS[next]+'? Unsaved changes will be lost. Saved machines stay in this channel.')))return;
+  switching=true;picker.disabled=true;button.disabled=true;feedback.textContent='Checking '+RELEASE_CHANNELS[next]+'…';
+  const timer=new AbortController(),timeout=setTimeout(()=>timer.abort(),10000);
+  try{
+   const target=releaseChannelURL(next),response=await fetch(new URL('index.html',target).href,{cache:'no-store',signal:timer.signal});
+   if(!response.ok)throw Error('Channel unavailable');
+   const doc=new DOMParser().parseFromString(await response.text(),'text/html'),canonical=doc.querySelector('link[rel="canonical"]')?.getAttribute('href');
+   // Older Stable releases predate the channel selector. Alpha must identify itself.
+   const actual=doc.documentElement.dataset.channel||'stable';
+   if(actual!==next)throw Error('Incorrect channel');
+   resolveReleaseURL(canonical,new URL('index.html',target).href);
+   location.assign(target.href);
+  }catch{feedback.textContent='This channel is not available yet. Stay on the current version and try again later.'}
+  finally{clearTimeout(timeout);switching=false;picker.disabled=false;button.disabled=picker.value===RELEASE_CHANNEL}
+ };
 }
 let installPrompt=window.workshopInstallPrompt,offlineReady=false,offlineTimer=null,pwaRegistration=null,installedThisSession=false,installOrigin=null,installInProgress=false;
 const settingsDialog=$('settingsDialog'),installDialog=$('installDialog');
@@ -2320,7 +2355,7 @@ $('nativeInstall').onclick=()=>requestAppInstall($('nativeInstall'));
 $('installBtn').onclick=()=>openInstallDialog($('installBtn'));
 $('closeInstall').onclick=()=>installDialog.close();
 installDialog.addEventListener('close',()=>{if(installOrigin&&!installOrigin.disabled)installOrigin.focus();else $('installBtn').focus()});
-initAudioControls();updateInstallUI();prepareOffline();
+initAudioControls();initReleaseChannel();updateInstallUI();prepareOffline();
 loadLevel(LEVELS.findIndex(l=>l.stock===null));resize();requestAnimationFrame(loop);receiveSharedLink();
 // Small test surface: deterministic physics and level data, independent of DOM.
 window.Workshop={PARTS,LEVELS,LENGTH_LIMITS,partWidth,resizeLength,initWorld,stepWorld,DT,readSaves,writeSaves,makeSave,validateSave,packShare,unpackShare,encodeShare,decodeShare,makeShareLink};

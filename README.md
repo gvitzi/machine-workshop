@@ -26,6 +26,10 @@ The versioned HTML file contains the game UI and physics simulation. `index.html
 Run the automated tests with Node.js:
 
 ```sh
-node tests/workshop-v028.cjs
-node tests/pwa-v028.cjs
+node tests/workshop-v029.cjs
+node tests/pwa-v029.cjs
 ```
+
+### Release channels
+
+In Settings → Release channel, switch between Stable (recommended) and Alpha/testing. Alpha has a separate installation, offline cache and saved machines. Use the save export/import feature to transfer builds between channels. Switching requires an internet connection; if Alpha has not been deployed, the current Stable game stays open.
