@@ -1,0 +1,1 @@
+V('flashlight',()=>R(1,5,57,24,'metal','metal-edge',6)+repeat(4,i=>P('M'+(8+i*8)+' 8 V26','none','metal-edge',1))+G('lens',R(57,1,14,32,'goal','metal-edge',4,2)),(svg,p)=>layer(svg,'lens')?.firstElementChild?.setAttribute('fill',p.powered||p.switchOn?'var(--lamp-on)':'var(--goal)'));

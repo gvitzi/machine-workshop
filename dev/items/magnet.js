@@ -1,0 +1,1 @@
+V('magnet',()=>P('M51 8 H29 A22 22 0 0 0 29 52 H51','none','magnet-edge',15)+P('M51 8 H29 A22 22 0 0 0 29 52 H51','none','magnet',11)+R(44,1,13,14,'metal-glint','metal-edge',1)+R(44,45,13,14,'metal-glint','metal-edge',1));

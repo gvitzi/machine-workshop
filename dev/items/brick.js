@@ -1,0 +1,1 @@
+V('brick',(w)=>R(1,1,w-2,34,'red','red-edge',2)+P('M2 18 H'+(w-2),'none','wood-glint',2)+repeat(Math.ceil(w/28),i=>{let x=i*28+14;return (x<w-2?P('M'+x+' 2 V17','none','wood-glint',2):'')+(x+14<w-2?P('M'+(x+14)+' 19 V34','none','wood-glint',2):'')})+P('M3 3 H'+(w-3),'none','red-glint',1));

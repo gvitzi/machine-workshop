@@ -1,0 +1,1 @@
+V('igniter',()=>R(2,13,36,24,'goal','goal-edge',6,2)+R(7,17,26,16,'lamp-on','goal-edge',3,1)+P('M7 13 V5 H15 M33 13 V5 H25','none','metal-edge',3)+P('M22 18 l-8 8 h6 l-2 6 9 -10 h-6 Z','goal-edge','goal-edge',.6));

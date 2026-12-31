@@ -1,0 +1,1 @@
+V('laser',()=>R(1,5,50,24,'red','red-edge',5,2)+P('M6 8 H43','none','red-glint',2)+G('lens',R(50,2,13,30,'red-edge','metal-edge',3,2)),(svg,p)=>layer(svg,'lens')?.firstElementChild?.setAttribute('fill',p.powered?'var(--red-glint)':'var(--red-edge)'));

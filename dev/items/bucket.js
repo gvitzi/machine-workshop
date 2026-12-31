@@ -1,0 +1,1 @@
+V('bucket',()=>P('M10 13 Q10 -6 32 -6 Q54 -6 54 13','none','metal-edge',2.7)+P('M2 11 L62 11 L53 50 L11 50Z','bucket','bucket-edge',2)+P('M5 13 H59','none','metal-glint',4)+P('M12 19 L17 45','none','metal-glint',2));
