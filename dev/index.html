@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Machine Workshop ALPHA v0.35</title>
+<title>Machine Workshop ALPHA v0.36</title>
 <meta name="theme-color" content="#263d3e">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="canonical" href="./machine-workshop-v0.35.html">
+<link rel="canonical" href="./machine-workshop-v0.36.html">
 <script id="install-capture">
 // Capture the browser event before the main game initializes.
 window.workshopInstallPrompt=null;
@@ -831,7 +831,7 @@ const LEVELS=[
  {name:'Spring punch',mission:'Punch the steel ball off its platform and into the target.',stock:{boxing:1,plank:1},fixed:[O('ball',222,60,0,{fixed:true}),O('heavy',320,182,0,{fixed:true}),O('plank',320,210,0,{fixed:true}),floor(),O('goal',490,370,0,{fixed:true})],hint:'Place the glove just to the left of the steel ball, pointing right. The dropping marble should land on the red rear button.',solution:[O('boxing',250,180,0)]},
  {name:'Spark launch',mission:'Use the switched socket to activate the electric igniter and launch a marble.',stock:{igniter:1,plank:1},fixed:[O('cannon',250,180,0,{fixed:true}),O('ball',120,65,0,{fixed:true}),O('switch',120,260,0,{fixed:true,id:'spark-socket'}),floor(),O('goal',520,240,0,{fixed:true})],hint:'Place the igniter near the cannon’s little fuse and connect its plug to the switched socket. The marble activates the socket.',solution:[O('igniter',204,174,0,{powerTo:'spark-socket'})]},
  {name:'Fuse relay',mission:'Connect a fuse cord between the candle and the cartoon cannon.',stock:{fuse:1},fixed:[O('candle',90,270,0,{fixed:true,id:'relay-candle'}),O('cannon',250,180,0,{fixed:true,id:'relay-cannon'}),floor(),O('goal',520,240,0,{fixed:true})],hint:'Choose Fuse cord, tap the candle, then tap the cannon. Watch the spark travel along the cord when you run the machine.',solution:[O('fuse',0,0,0,{nodes:[{id:'relay-candle'},{id:'relay-cannon'}]})]},
- {name:'Pinball playground',mission:'Keep the marble bouncing inside the spring-and-trampoline bowl and guide it to the high target.',stock:{bumper:2,spring:1,trampoline:1,plank:1},fixed:[O('ball',230,40,0,{fixed:true}),O('pipe',230,120,90,{fixed:true}),O('bumper',209,260,0,{fixed:true}),O('bumper',325,100,0,{fixed:true}),O('bumper',720,155,0,{fixed:true}),O('curvedpipe',815,140,0,{fixed:true}),floor(),...pinballBowl(),O('goal',450,60,0,{fixed:true})],hint:'The angled bowl keeps sending the marble toward the middle. Add a bumper below the upper-left bumper and just right of the first bumper to redirect the marble toward the high target.',solution:[O('bumper',330,235,0)]},
+ {name:'Pinball playground',mission:'Keep the marble bouncing inside the spring-and-trampoline bowl and guide it to the high target.',stock:{bumper:2,spring:1,trampoline:1,plank:1},fixed:[O('ball',230,40,0,{fixed:true}),O('pipe',230,120,90,{fixed:true}),O('bumper',209,260,0,{fixed:true}),O('bumper',325,100,0,{fixed:true}),O('bumper',710,75,0,{fixed:true}),O('curvedpipe',815,140,0,{fixed:true}),floor(),...pinballBowl(),O('goal',450,60,0,{fixed:true})],hint:'The angled bowl keeps sending the marble toward the middle. Add a bumper below the upper-left bumper and just right of the first bumper to redirect the marble toward the high target.',solution:[O('bumper',330,235,0)]},
  {name:'Domino cascade',mission:'Fill the missing gaps in a long domino chain to turn on the lamp.',stock:{domino:2},fixed:[O('ball',75,250,0,{fixed:true}),O('ramp',90,370,30,{fixed:true,sizeW:120}),floor(),...Array.from({length:16},(_,i)=>i).filter(i=>i!==5&&i!==10).map(i=>O('domino',155+i*40,430,0,{fixed:true})),O('switch',780,445,0,{fixed:true,id:'domino-socket'}),O('lamp',810,195,0,{fixed:true,id:'domino-lamp',objective:true,powerTo:'domino-socket'})],hint:'Two dominoes are missing. Place one upright in each gap, lining up its bottom edge with the others. The marble starts the chain, and the last domino switches on the lamp.',solution:[O('domino',355,430,0),O('domino',555,430,0)]},
  {name:'Free build',mission:'Invent a machine with unlimited parts. There is no required target.',stock:null,fixed:[floor()],hint:'Try a chain of dominoes, a conveyor, or a switched socket and a lamp. You can use as many pieces as you like.',solution:[]}
 ];
@@ -1409,7 +1409,7 @@ function validateSave(save){
 }
 /* Portable machine snapshots. Only build data is shared, not storage IDs,
    progress, preferences, timestamps or other saved machines. */
-const SHARE_BASE='https://gvitzi.github.io/machine-workshop/dev/machine-workshop-v0.35.html';
+const SHARE_BASE='https://gvitzi.github.io/machine-workshop/dev/machine-workshop-v0.36.html';
 const SHARE_PREFIX='#machine=',SHARE_MAX=500000,SHARE_PART_MAX=2000;
 function packShare(save){
  const checked=validateSave(save),list=checked.parts,ids=new Map(list.map((p,i)=>[p.id,i+1]));
@@ -2557,7 +2557,7 @@ window.addEventListener('keydown',e=>{
 });
 /* Installable offline shell. The game itself remains a standalone HTML file.
    For every new release, update APP_HTML and the service-worker precache version. */
-const APP_HTML='machine-workshop-v0.35.html';
+const APP_HTML='machine-workshop-v0.36.html';
 const OFFLINE_FILES=[APP_HTML,'manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png',...Object.values(AUDIO_FILES).map(f=>'audio/'+f)];
 function releaseVersion(name){
  const match=String(name).match(/^machine-workshop-v(\d+(?:\.\d+)+)\.html$/);return match?match[1].split('.').map(Number):null;

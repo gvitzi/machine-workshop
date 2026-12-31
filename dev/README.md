@@ -41,3 +41,5 @@ The generator now has a compact rectangular housing directly below its drive cog
 Toy rockets now have a fuse attachment at their tail. A burning fuse endpoint attached to the rocket launches it when the spark arrives, from either direction. Unlit or cut fuses do not launch rockets.
 
 Pinball playground now uses nine joined spring/trampoline surfaces across the bottom: five springs and four trampolines form a symmetric bowl with steep inward-angled sides and a flat center. The objective is now the high central target, reached by adding a bumper to the existing pinball course.
+
+Alpha v0.36 moves the upper-right pinball bumper above and away from the curved pipe opening so a marble can pass through. The puzzle is still solvable with its existing solution.
