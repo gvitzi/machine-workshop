@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Machine Workshop v0.31</title>
+<title>Machine Workshop v0.32</title>
 <meta name="theme-color" content="#263d3e">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="canonical" href="./machine-workshop-v0.31.html">
+<link rel="canonical" href="./machine-workshop-v0.32.html">
 <script id="install-capture">
 // Capture the browser event before the main game initializes.
 window.workshopInstallPrompt=null;
@@ -404,6 +404,7 @@ main{flex:1;min-height:0;min-width:0;display:flex;flex-direction:column;overflow
 .part .count{position:absolute;right:7px;top:5px;font-size:11px;color:var(--muted)}
 .part .preview{width:100%;height:44px;position:relative;pointer-events:none}
 .part .preview .object{cursor:inherit;--x:50%;--y:50%;transform:translate(-50%,-50%) rotate(var(--a)) scale(var(--preview-scale))}
+.part .preview .object.winch{transform:translate(calc(-50% + var(--preview-nudge-x,0px)),-50%) rotate(var(--a)) scale(var(--preview-scale))}
 .part .preview .wind{display:none}
 .part-label{font-size:12px;line-height:1.1}
 @media(max-width:700px){
@@ -469,6 +470,11 @@ main{flex:1;min-height:0;min-width:0;display:flex;flex-direction:column;overflow
 .scene-pane .objective h2{font-size:19px;overflow-wrap:anywhere}
 .scene-pane .objective p{font-size:14px;line-height:1.45}
 .scene-pane .hint{min-height:0;max-height:none;overflow:visible;border:0;padding:14px 12px;line-height:1.45;font-size:13px;overflow-wrap:anywhere}
+.scene-pane .hint-section{padding:14px 12px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.scene-pane .hint-section h3{margin:0 0 7px;font-size:14px;color:var(--ink)}
+.scene-pane .hint-section p{margin:0;color:var(--muted);font-size:13px;line-height:1.45}
+.scene-pane .item-hint{background:var(--toolbar);border-left:3px solid var(--accent);padding-left:9px}
+.scene-pane #hint:empty{display:none}
 #hintBtn .scene-label-short{display:none}
 #hintBtn[aria-expanded="true"]{background:var(--button-hover);border-color:var(--selected)}
 .sidebar-header[role="button"]{cursor:pointer;min-height:44px;touch-action:manipulation}
@@ -616,7 +622,13 @@ main{flex:1;min-height:0;min-width:0;display:flex;flex-direction:column;overflow
         <div><h2 id="title"></h2><p id="mission"></p></div>
         <span class="status" id="status" role="status">Build mode</span>
       </div>
-      <div class="hint" id="hint" aria-live="polite">Choose a part, then tap the board. Drag to move, twist to rotate. Drag electrical plugs to wall sockets.</div>
+      <section class="hint-section" aria-labelledby="sceneHintLabel">
+        <h3 id="sceneHintLabel">Scene hint</h3><p id="sceneHint"></p>
+      </section>
+      <section class="hint-section item-hint" id="itemHint" aria-live="polite" aria-atomic="true" hidden>
+        <h3 id="itemHintTitle"></h3><p id="itemHintText"></p>
+      </section>
+      <div class="hint" id="hint" aria-live="polite"></div>
     </aside>
     <section class="game" aria-label="Machine editor">
       <div class="stage-viewport" id="viewport"><div id="stage" class="stage"><span class="stage-label" id="stageLabel">BUILD MODE</span><span class="stage-time" id="time">0.0 s</span></div></div>
@@ -760,7 +772,7 @@ const PARTS={
  turbine:{name:'Wind turbine',w:76,h:76,r:38,rotary:true,driveR:16,driveX:0,driveY:58,bounce:.12,angle:0,desc:'Place in the airflow of a powered fan. Connect a drive belt to the small sprocket below the blades.'},
  gear:{name:'Gear',w:58,h:58,r:29,rotary:true,driveR:29,bounce:.15,angle:0,desc:'Mesh gears edge to edge to reverse rotation, or connect with a drive belt.'},
  drivebelt:{name:'Drive belt',w:76,h:12,angle:0,desc:'Tap two rotating parts to connect them. Transfers rotation in the same direction.'},
- winch:{name:'Winch',w:56,h:56,r:28,rotary:true,driveR:26,bounce:.12,angle:0,desc:'Connect a drive belt, then attach a cable from the winch to a movable object. Rotation reels it in or out.'},
+ winch:{name:'Winch',w:56,h:56,r:28,rotary:true,driveR:26,driveX:-62,driveY:0,bounce:.12,angle:0,desc:'Connect a drive belt to the side cog wheel. Attach a cable to the winch drum and a movable object. Rotation reels the cable in or out.'},
  crate:{name:'Movable crate',w:44,h:44,r:22,mass:2.4,dynamic:true,bounce:.08,angle:0,desc:'A heavy wooden box that falls, pushes objects, and turns to settle flat on sloped surfaces.'},
  pipe:{name:'Straight pipe',w:132,h:62,angle:0,desc:'Open-ended channel for marbles and steel balls; rotate to guide them.'},
  curvedpipe:{name:'Curved pipe',w:124,h:124,angle:0,desc:'Open-ended quarter-turn channel, entering from the left and exiting downward.'},
@@ -1382,7 +1394,7 @@ function validateSave(save){
 }
 /* Portable machine snapshots. Only build data is shared, not storage IDs,
    progress, preferences, timestamps or other saved machines. */
-const SHARE_BASE='https://gvitzi.github.io/machine-workshop/machine-workshop-v0.31.html';
+const SHARE_BASE='https://gvitzi.github.io/machine-workshop/machine-workshop-v0.32.html';
 const SHARE_PREFIX='#machine=',SHARE_MAX=500000,SHARE_PART_MAX=2000;
 function packShare(save){
  const checked=validateSave(save),list=checked.parts,ids=new Map(list.map((p,i)=>[p.id,i+1]));
@@ -1520,7 +1532,7 @@ V('domino',()=>R(1,1,13,62,'red','red-edge',2)+P('M4 5 V59','none','red-glint',1
 V('drivebelt',(w)=>`<rect x="3" y="3" width="${w-6}" height="6" rx="3" fill="none" stroke="var(--metal-edge)" stroke-width="5" stroke-dasharray="5 3"/>`+P('M9 6 H'+(w-9),'none','metal-glint',1.5));
 
 // items/fan.js
-V('fan',()=>C(28,28,26,'metal-glint','fan-edge',3)+G('blades',rotor(28,28,23))+C(28,28,6,'metal-edge','fan-edge')+P('M 3 28 H 53 M 28 3 V 53','none','fan-edge',.7)+`<circle cx="28" cy="28" r="18" fill="none" stroke="var(--fan-edge)" stroke-width=".7"/>`,(svg,p)=>turn(svg,'blades',p.visualPhase||0,28,28));
+V('fan',()=>C(28,28,26,'metal-glint','fan-edge',3)+G('blades',rotor(28,28,23))+C(28,28,6,'metal-edge','fan-edge'),(svg,p)=>turn(svg,'blades',p.visualPhase||0,28,28));
 
 // items/flashlight.js
 V('flashlight',()=>R(1,5,57,24,'metal','metal-edge',6)+repeat(4,i=>P('M'+(8+i*8)+' 8 V26','none','metal-edge',1))+G('lens',R(57,1,14,32,'goal','metal-edge',4,2)),(svg,p)=>layer(svg,'lens')?.firstElementChild?.setAttribute('fill',p.powered||p.switchOn?'var(--lamp-on)':'var(--goal)'));
@@ -1650,10 +1662,11 @@ V('trampoline',(w)=>P('M'+(w*.14)+' 12 v10 M'+(w*.86)+' 12 v10','none','metal-ed
 V('turbine',()=>C(38,38,36,'metal','metal-edge',2.6)+G('blades',rotor(38,38,33))+C(38,38,7,'metal-glint'),(svg,p)=>turn(svg,'blades',p.spin||0,38,38));
 
 // items/wheel.js
-V('wheel',()=>G('wheel',C(32,32,30,'heavy','metal-edge',3)+around(12,32,32,()=>P('M32 3 V9','none','metal-glint',2))+C(32,32,23,'metal')+around(5,32,32,()=>P('M32 12 V24','none','metal-glint',4))+C(32,32,9,'metal-glint')),(svg,p)=>turn(svg,'wheel',p.spin||0,32,32));
+V('wheel',()=>G('wheel',sprocket(32,32,31)),(svg,p)=>turn(svg,'wheel',p.spin||0,32,32));
 
 // items/winch.js
-V('winch',()=>metalCase(56,56)+G('drum',C(28,28,25,'metal','metal-edge',2)+C(28,28,19,'cable','cable-edge',2)+around(12,28,28,()=>P('M28 10 L32 19','none','cable-edge',2))+C(28,28,8,'metal-glint')),(svg,p)=>turn(svg,'drum',p.spin||0,28,28));
+// The main body is the cable drum; makeObject adds the offset drive sprocket and shaft.
+V('winch',()=>metalCase(56,56)+G('drum',C(28,28,25,'metal','metal-edge',2)+C(28,28,20,'cable','cable-edge',2)+C(28,28,16,'cable','cable-edge',1.3)+C(28,28,12,'cable','cable-edge',1.3)+around(3,28,28,()=>P('M28 6 V12','none','metal-glint',3))+C(28,28,7,'metal-glint')),(svg,p)=>turn(svg,'drum',p.spin||0,28,28));
 
 // items/_runtime.js
 // The same renderer is called for the inventory, ghost and board.
@@ -1737,7 +1750,12 @@ function updateGeometry(el,p,preview=false){
  if(p.type==='flashlight'){el.querySelector('.flashlight-switch')?.setAttribute('aria-pressed',String(!!p.switchOn))}
 
  for(const handle of el.querySelectorAll('.length-handle'))handle.setAttribute('aria-valuenow',String(Math.round(d.w)));
- if(preview){const w=p.type==='lens'?100:separateDrive(p)?Math.max(d.w,2*(Math.abs(d.driveX)+driveRadius(p))):d.w,h=p.type==='lens'?110:separateDrive(p)?Math.max(d.h,2*(Math.abs(d.driveY)+driveRadius(p))):d.h;s.setProperty('--preview-scale',Math.min(.82,68/w,40/h))}
+ if(preview&&p.type==='winch'){
+  // Center the complete side-by-side assembly in the inventory tile.
+  const left=Math.min(-d.w/2,d.driveX-driveRadius(p)),right=Math.max(d.w/2,d.driveX+driveRadius(p)),scale=Math.min(.82,68/(right-left),40/d.h);
+  s.setProperty('--preview-scale',scale);s.setProperty('--preview-nudge-x',(-(left+right)/2*scale)+'px');
+ }
+ else if(preview){const w=p.type==='lens'?100:separateDrive(p)?Math.max(d.w,2*(Math.abs(d.driveX)+driveRadius(p))):d.w,h=p.type==='lens'?110:separateDrive(p)?Math.max(d.h,2*(Math.abs(d.driveY)+driveRadius(p))):d.h;s.setProperty('--preview-scale',Math.min(.82,68/w,40/h))}
  else{s.setProperty('--x',p.x+'px');s.setProperty('--y',p.y+'px')}
  el.classList.toggle('driven',Math.abs(p.drive||0)>1);el.classList.toggle('powered',!!p.powered||p.type==='flashlight'&&!!p.switchOn);el.classList.toggle('hit',!!p.hit);el.classList.toggle('active',!!p.active||p.type==='outlet');const popping=p.type==='balloon'&&!!p.popped&&(p.popAge||0)<.42;
  el.classList.toggle('popping',popping);el.classList.toggle('popped',!!p.popped&&!popping);
@@ -1897,7 +1915,44 @@ const onDrawerChange=()=>setSidebarCollapsed(sidebarPreference(),false);
 if(drawerMedia.addEventListener)drawerMedia.addEventListener('change',onDrawerChange);else if(drawerMedia.addListener)drawerMedia.addListener(onDrawerChange);
 new ResizeObserver(resize).observe(viewport);
 function setStatus(text,kind=''){$('status').textContent=text;$('status').className='status '+kind}
+// Keep puzzle guidance separate from the selected item's guidance and transient actions.
+const ITEM_HINT_OVERRIDES={
+ ball:'Place above a ramp or another object. Gravity will make the marble roll or fall when you run the machine.',
+ heavy:'Place above a switch or lever to push it down. A magnet can pull the steel ball toward it.',
+ balloon:'The balloon floats upward when you run the machine. A pin or cartoon flame can pop it.',
+ ramp:'Rotate the ramp to send balls downhill. Drag its end handles to change the length.',
+ plank:'Use as a bridge or platform. Drag the ends to resize it, or rotate it to guide moving objects.',
+ bumper:'Place in the path of a moving ball to make it bounce away.',
+ wheel:'Connect its plug to a wall socket. Use a drive belt to connect this cog wheel to a gear, generator, winch or conveyor. Press Play to spin it.',
+ magnet:'Place close to a steel ball to pull it toward the magnet. Marbles are not magnetic.',
+ seesaw:'Place a falling ball above one end. The other end will rise when the ball lands.',
+ domino:'Line up several dominoes and knock the first one over to start a chain reaction.',
+ pin:'Aim the pointed end at a balloon to pop it on contact.',
+ pulley:'Select Cable and tap the first attachment, this pulley, and the final attachment. The pulley redirects the pull.',
+ outlet:'Drag an appliance plug to this socket. It supplies power whenever the machine runs.',
+ pipe:'Place the open ends along the path of a ball. Rotate or resize the pipe to guide the ball.',
+ curvedpipe:'Rotate the curved pipe so the ball enters one opening and rolls out the other.',
+ brick:'Use as a fixed wall or platform. Resize and rotate it to guide moving objects.',
+ floor:'The floor catches falling objects and supports the machine.',
+ goal:'Guide a moving object to this target to solve the puzzle.'
+};
+function itemUsageHint(type){
+ const d=PARTS[type];return d?{name:d.name,text:ITEM_HINT_OVERRIDES[type]||d.desc||''}:null;
+}
+let lastHintSelection=null;
+function syncItemHint(){
+ const p=mode==='build'?parts.find(p=>p.id===selected||p.id===powerDraft):null;
+ const type=mode==='build'?(placing||p?.type):null;
+ const key=type?(placing?'tray:'+type:'part:'+p.id):null;
+ if(key!==lastHintSelection){lastHintSelection=key;$('hint').textContent=''}
+ const info=itemUsageHint(type),panel=$('itemHint');
+ panel.hidden=!info;
+ const title=$('itemHintTitle'),text=$('itemHintText');
+ if(title.textContent!==(info?.name||''))title.textContent=info?.name||'';
+ if(text.textContent!==(info?.text||''))text.textContent=info?.text||'';
+}
 function syncControls(){
+ syncItemHint();
  const editable=mode==='build',p=parts.find(p=>p.id===selected&&!p.fixed);
  $('undo').disabled=!editable||!history.length;$('remove').disabled=!editable||!p;
  $('clear').disabled=!editable;$('reset').disabled=editable;
@@ -2046,7 +2101,8 @@ function loadLevel(i,savedParts=null){
  cancelEditGestures();level=i;parts=addIds(savedParts??current().fixed);world=null;mode='build';selected=null;placing=null;cableDraft=[];history=[];drag=null;acc=0;if(ghost){ghost.remove();ghost=null}
  $('title').textContent=current().stock===null?'Free Build':current().name;$('mission').textContent=current().mission;
  $('inventoryNote').textContent=current().stock===null?'Unlimited inventory':'Limited inventory';
- $('hint').textContent='Choose a part, then tap the board. Drag to move, twist to rotate. Drag electrical plugs to wall sockets.';
+ $('sceneHint').textContent=current().hint;
+ $('hint').textContent='';
  setStatus('Build mode');renderLevels();sync();
 }
 function remember(){history.push(copyBuild(parts));if(history.length>60)history.shift()}
@@ -2062,7 +2118,8 @@ function touchTarget(pos,candidates,screenScale){
   const d=partSpec(p),a=rad(p.a),dx=pos.x-p.x,dy=pos.y-p.y;
   const x=dx*Math.cos(a)+dy*Math.sin(a),y=-dx*Math.sin(a)+dy*Math.cos(a);
   const distance=p.type==='lens'?Math.min(Math.max(0,Math.hypot(x,y)-33),Math.max(0,Math.hypot(x-35,y-39)-10)):d.r?Math.max(0,Math.hypot(x,y)-d.r):Math.hypot(Math.max(0,Math.abs(x)-d.w/2),Math.max(0,Math.abs(y)-d.h/2));
-  if(distance<score){score=distance;best=p}
+  const hit=separateDrive(p)?Math.min(distance,Math.max(0,Math.hypot(x-d.driveX,y-d.driveY)-driveRadius(p))):distance;
+  if(hit<score){score=hit;best=p}
  }
  return best;
 }
@@ -2095,7 +2152,7 @@ function cordEndpointNode(c,index,pos,list=parts){
 function beltNode(pos){let best=null,dist=Infinity;for(const p of parts.filter(rotary)){const h=driveHub(p),d=Math.hypot(pos.x-h.x,pos.y-h.y);if(d<driveRadius(p)+15&&d<dist){dist=d;best={id:p.id}}}return best}
 function cableTap(type,pos){
  placing=type;const node=type==='drivebelt'?beltNode(pos):type==='fuse'?fuseNode(pos):cableNode(pos),last=cableDraft.at(-1);
- if(!node){$('hint').textContent='Tap a rotating hub or the small sprocket on a turbine or generator.';return}
+ if(!node){$('hint').textContent='Tap a rotating hub or the separate cog wheel on a turbine, generator or winch.';return}
  if(last&&((node.id!==undefined&&last.id===node.id)||(node.id===undefined&&last.id===undefined&&Math.hypot(node.x-last.x,node.y-last.y)<5)))return;
  cableDraft.push(node);
  const obj=node.id!==undefined?parts.find(p=>p.id===node.id):null;
@@ -2284,7 +2341,7 @@ function loop(now){
  }
  updateMechanismAudio(world,mode==='running');requestAnimationFrame(loop);
 }
-$('undo').onclick=undo;$('remove').onclick=removeSelected;$('reset').onclick=reset;$('clear').onclick=clear;$('run').onclick=run;$('hintBtn').onclick=()=>{if(!scenePaneOpen&&mode==='build')$('hint').textContent=current().hint;setScenePaneOpen(!scenePaneOpen)};
+$('undo').onclick=undo;$('remove').onclick=removeSelected;$('reset').onclick=reset;$('clear').onclick=clear;$('run').onclick=run;$('hintBtn').onclick=()=>setScenePaneOpen(!scenePaneOpen);
 // The save dialog only stores the editable construction, never transient run objects.
 const savesDialog=$('savesDialog');
 let lastSaveId=null,outgoingSave=null,incomingSave=null;
@@ -2466,7 +2523,7 @@ window.addEventListener('keydown',e=>{
 });
 /* Installable offline shell. The game itself remains a standalone HTML file.
    For every new release, update APP_HTML and the service-worker precache version. */
-const APP_HTML='machine-workshop-v0.31.html';
+const APP_HTML='machine-workshop-v0.32.html';
 const OFFLINE_FILES=[APP_HTML,'manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png',...Object.values(AUDIO_FILES).map(f=>'audio/'+f)];
 function releaseVersion(name){
  const match=String(name).match(/^machine-workshop-v(\d+(?:\.\d+)+)\.html$/);return match?match[1].split('.').map(Number):null;

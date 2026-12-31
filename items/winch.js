@@ -1,1 +1,2 @@
-V('winch',()=>metalCase(56,56)+G('drum',C(28,28,25,'metal','metal-edge',2)+C(28,28,19,'cable','cable-edge',2)+around(12,28,28,()=>P('M28 10 L32 19','none','cable-edge',2))+C(28,28,8,'metal-glint')),(svg,p)=>turn(svg,'drum',p.spin||0,28,28));
+// The main body is the cable drum; makeObject adds the offset drive sprocket and shaft.
+V('winch',()=>metalCase(56,56)+G('drum',C(28,28,25,'metal','metal-edge',2)+C(28,28,20,'cable','cable-edge',2)+C(28,28,16,'cable','cable-edge',1.3)+C(28,28,12,'cable','cable-edge',1.3)+around(3,28,28,()=>P('M28 6 V12','none','metal-glint',3))+C(28,28,7,'metal-glint')),(svg,p)=>turn(svg,'drum',p.spin||0,28,28));

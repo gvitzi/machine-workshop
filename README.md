@@ -26,8 +26,8 @@ The versioned HTML file contains the game UI and physics simulation. `index.html
 Run the automated tests with Node.js:
 
 ```sh
-node tests/workshop-v031.cjs
-node tests/pwa-v031.cjs
+node tests/workshop-v032.cjs
+node tests/pwa-v032.cjs
 ```
 
 ### Release channels
@@ -45,3 +45,9 @@ Run `node tests/visuals-v031.cjs` and `node tests/release-channels.cjs` for visu
 Promotes Alpha v0.31: wider Settings with Appearance, Audio and Version tabs; an optional left Scene / Hint pane; click-to-expand collapsed Parts pane; and a floppy-disk Saves icon. Existing stable saves, preferences, installation identity and offline support are retained.
 
 Run `node tests/settings-tabs-v031.cjs` and `node tests/scene-panes-v031.cjs` for UI behavior checks.
+
+### Stable v0.32
+
+Promotes Alpha v0.32: toothed motor wheels, contextual item hints alongside scene hints, separate winch sprocket and cable drum, and open-front fans. Stable installation, saves and settings remain separate from Alpha.
+
+Run the current Stable tests with `for t in tests/*v032.cjs; do node "$t" || exit; done`.
