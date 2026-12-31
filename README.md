@@ -17,7 +17,7 @@ Save and load machines on the same device, or share them with a link. In Setting
 
 ### Play offline
 
-Open Settings → Offline status. Once the green Ready checkmark appears, the game is cached for offline play. Use Settings → Install app to install it in a supported browser. If no native prompt is available, the button opens platform-specific instructions. To check for an update, use **Reload latest version** in the offline status dialog while online.
+Open Settings → Version → Offline status. Once the green Ready checkmark appears, the game is cached for offline play. Use Settings → Version → Install app to install it in a supported browser. If no native prompt is available, the button opens platform-specific instructions. To check for an update, use **Reload latest version** in the offline status dialog while online.
 
 ## Development
 
@@ -26,16 +26,22 @@ The versioned HTML file contains the game UI and physics simulation. `index.html
 Run the automated tests with Node.js:
 
 ```sh
-node tests/workshop-v030.cjs
-node tests/pwa-v030.cjs
+node tests/workshop-v031.cjs
+node tests/pwa-v031.cjs
 ```
 
 ### Release channels
 
-In Settings → Release channel, switch between Stable (recommended) and Alpha/testing. Alpha has a separate installation, offline cache and saved machines. Use the save export/import feature to transfer builds between channels. Switching requires an internet connection; if Alpha has not been deployed, the current Stable game stays open.
+In Settings → Version → Release channel, switch between Stable (recommended) and Alpha/testing. Alpha has a separate installation, offline cache and saved machines. Use the save export/import feature to transfer builds between channels. Switching requires an internet connection; if Alpha has not been deployed, the current Stable game stays open.
 
 ### SVG item artwork
 
 Stable v0.30 promotes the 48 SVG item visual modules from Alpha v0.30. The Stable browser save keys and schema are unchanged. Edit the source modules in `items/<type>.js` and run `python3 tools/bundle-visuals.py` to regenerate both current HTML entry points. SVG is bundled into the game and does not introduce any offline network dependencies.
 
-Run `node tests/visuals-v030.cjs` and `node tests/release-channels.cjs` for visual and channel checks.
+Run `node tests/visuals-v031.cjs` and `node tests/release-channels.cjs` for visual and channel checks.
+
+### Stable v0.31
+
+Promotes Alpha v0.31: wider Settings with Appearance, Audio and Version tabs; an optional left Scene / Hint pane; click-to-expand collapsed Parts pane; and a floppy-disk Saves icon. Existing stable saves, preferences, installation identity and offline support are retained.
+
+Run `node tests/settings-tabs-v031.cjs` and `node tests/scene-panes-v031.cjs` for UI behavior checks.
