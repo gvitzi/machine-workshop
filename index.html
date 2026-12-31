@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Machine Workshop v0.27</title>
+<title>Machine Workshop v0.28</title>
 <meta name="theme-color" content="#263d3e">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="canonical" href="./machine-workshop-v0.27.html">
+<link rel="canonical" href="./machine-workshop-v0.28.html">
 <script id="install-capture">
 // Capture the browser event before the main game initializes.
 window.workshopInstallPrompt=null;
@@ -251,11 +251,15 @@ main{flex:1;min-height:0;min-width:0;display:flex;flex-direction:column;overflow
 .candle .shape{position:absolute;left:20%;top:33%;width:60%;height:67%;border:2px solid var(--wood-edge);border-radius:3px;background:var(--wood-glint)}
 .candle .shape:after{content:"";position:absolute;left:50%;top:-6px;width:2px;height:6px;background:var(--metal-edge)}
 .candle .ignition-mark{position:absolute;left:50%;top:2%;width:12px;height:18px;transform:translateX(-50%);border-radius:70% 45% 65% 60%;background:var(--rubber);box-shadow:inset 0 -5px var(--lamp-on);pointer-events:none}
-.igniter .shape{position:absolute;top:29%;left:6%;width:88%;height:71%;border:2px solid var(--metal-edge);border-radius:5px;background:var(--metal);box-shadow:var(--art-gloss)}
-.igniter .shape:before,.igniter .shape:after{content:"";position:absolute;top:-10px;width:5px;height:11px;border-radius:2px;background:var(--metal-edge)}
-.igniter .shape:before{left:6px}.igniter .shape:after{right:6px}
-.igniter .ignition-mark{position:absolute;left:50%;top:0;width:16px;height:18px;transform:translateX(-50%);clip-path:polygon(52% 0,16% 48%,46% 48%,30% 100%,86% 36%,54% 36%);background:var(--air);opacity:.38;pointer-events:none}
-.igniter.powered .ignition-mark{opacity:1;background:var(--lamp-on);filter:drop-shadow(0 0 4px var(--lamp-glow))}
+/* Yellow spark box: electrodes face the existing local-top spark port. */
+.igniter .shape{position:absolute;top:32%;left:5%;width:90%;height:68%;border:2px solid var(--goal-edge);border-radius:6px;background:linear-gradient(180deg,var(--lamp-on),var(--goal) 42%);box-shadow:var(--art-gloss)}
+.igniter .shape:before,.igniter .shape:after{content:"";position:absolute;top:-11px;width:10px;height:12px;border:solid var(--metal-edge);border-radius:2px 2px 0 0;background:none}
+.igniter .shape:before{left:3px;border-width:3px 0 0 3px}
+.igniter .shape:after{right:3px;border-width:3px 3px 0 0}
+.igniter .igniter-panel{position:absolute;inset:3px 5px;border:1px solid var(--goal-edge);border-radius:3px;background:var(--lamp-on);pointer-events:none}
+.igniter .igniter-panel:after{content:"";position:absolute;width:10px;height:14px;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--goal-edge);clip-path:polygon(48% 0,12% 54%,47% 54%,26% 100%,89% 39%,55% 39%)}
+.igniter .ignition-mark{position:absolute;left:50%;top:7px;width:15px;height:9px;transform:translate(-50%,-50%);clip-path:polygon(0 45%,56% 0,42% 46%,100% 43%,34% 100%,47% 56%);background:var(--electric-live);opacity:.65;pointer-events:none}
+.igniter.powered .ignition-mark{opacity:1;background:var(--lamp-on);filter:drop-shadow(0 0 3px var(--lamp-glow))}
 .stage.running .igniter:not(.powered) .ignition-mark{opacity:0}
 .boxing .shape{position:absolute;left:0;top:10%;width:28px;height:80%;border:3px solid var(--metal-edge);border-radius:6px;background:linear-gradient(var(--metal-glint),var(--metal) 55%);box-shadow:var(--art-gloss)}
 .boxing .shape:after{content:"";position:absolute;left:1px;top:-7px;width:17px;height:12px;border:2px solid var(--red-edge);border-radius:5px;background:var(--red)}
@@ -1308,7 +1312,7 @@ function validateSave(save){
 }
 /* Portable machine snapshots. Only build data is shared, not storage IDs,
    progress, preferences, timestamps or other saved machines. */
-const SHARE_BASE='https://gvitzi.github.io/machine-workshop/machine-workshop-v0.27.html';
+const SHARE_BASE='https://gvitzi.github.io/machine-workshop/machine-workshop-v0.28.html';
 const SHARE_PREFIX='#machine=',SHARE_MAX=500000,SHARE_PART_MAX=2000;
 function packShare(save){
  const checked=validateSave(save),list=checked.parts,ids=new Map(list.map((p,i)=>[p.id,i+1]));
@@ -1416,6 +1420,7 @@ function makeObject(p,preview=false){
    const detail=document.createElement('div');detail.className=name;el.append(detail)
   }
  }
+ if(p.type==='igniter'){const panel=document.createElement('div');panel.className='igniter-panel';shape.append(panel)}
  if(p.type==='candle'||p.type==='igniter'){const mark=document.createElement('div');mark.className='ignition-mark';el.append(mark)}
  if(p.type==='rocket'){const flame=document.createElement('div');flame.className='flame';el.prepend(flame)}
  if(p.type==='scissors')drawScissorsArt(shape);
@@ -2198,7 +2203,7 @@ window.addEventListener('keydown',e=>{
 });
 /* Installable offline shell. The game itself remains a standalone HTML file.
    For every new release, update APP_HTML and the service-worker precache version. */
-const APP_HTML='machine-workshop-v0.27.html';
+const APP_HTML='machine-workshop-v0.28.html';
 const OFFLINE_FILES=[APP_HTML,'manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png',...Object.values(AUDIO_FILES).map(f=>'audio/'+f)];
 function releaseVersion(name){
  const match=String(name).match(/^machine-workshop-v(\d+(?:\.\d+)+)\.html$/);return match?match[1].split('.').map(Number):null;
