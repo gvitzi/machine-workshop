@@ -1,1 +1,1 @@
-V('rocket',()=>P('M17 1 Q30 16 27 49 L33 63 L23 59 L17 67 L11 59 L1 63 L7 49 Q4 16 17 1Z','rocket','rocket-edge',1.8)+P('M17 5 Q9 20 10 39','none','red-glint',2.5)+C(17,25,7,'metal-glint','rocket-edge',1.8)+P('M11 52 H23','none','rocket-edge',2));
+V('rocket',()=>P('M17 1 Q30 16 27 49 L33 63 L23 59 L17 67 L11 59 L1 63 L7 49 Q4 16 17 1Z','rocket','rocket-edge',1.8)+P('M17 5 Q9 20 10 39','none','red-glint',2.5)+C(17,25,7,'metal-glint','rocket-edge',1.8)+P('M11 52 H23','none','rocket-edge',2)+C(17,64,3,'fuse-cord','fuse-edge',1.2));

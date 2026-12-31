@@ -29,3 +29,15 @@ Run the current Alpha tests with `for t in tests/*v032.cjs; do node "$t" || exit
 Alpha v0.33 automatically checks its own release channel when the Version settings tab opens. The Upgrade button appears only for a confirmed newer version; offline or failed checks are silent. Explicit upgrades reuse the existing confirmation, download and offline-cache update flow.
 
 Run the update checks with `node tests/version-upgrade-v033.cjs`.
+
+Alpha v0.34 adds offline synthesized trampoline, spring and bumper impacts, routed through the existing FX volume and mute settings. Impacts are speed-gated and deduplicated per contact pair. The Pinball playground puzzle includes two pipes, three bumpers, a trampoline, a spring, and a target; add a spring to complete the path.
+
+Domino cascade is a second v0.34 puzzle: a falling marble starts a 16-domino chain with two missing pieces; completing both gaps lets the last domino activate a wired lamp.
+
+Alpha v0.35 hides both Install app buttons unless an unused browser-native installation prompt is available and the app is not already installed. Manual installation instructions and offline preparation remain accessible under Offline status.
+
+The generator now has a compact rectangular housing directly below its drive cog, with the output socket mounted in that housing. The cog anchor follows the artwork, including when rotated; connected cables and belts retain their part IDs.
+
+Toy rockets now have a fuse attachment at their tail. A burning fuse endpoint attached to the rocket launches it when the spark arrives, from either direction. Unlit or cut fuses do not launch rockets.
+
+Pinball playground now uses nine joined spring/trampoline surfaces across the bottom: five springs and four trampolines form a symmetric bowl with steep inward-angled sides and a flat center. The objective is now the high central target, reached by adding a bumper to the existing pinball course.

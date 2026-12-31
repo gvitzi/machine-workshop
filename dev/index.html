@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Machine Workshop ALPHA v0.33</title>
+<title>Machine Workshop ALPHA v0.35</title>
 <meta name="theme-color" content="#263d3e">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="canonical" href="./machine-workshop-v0.33.html">
+<link rel="canonical" href="./machine-workshop-v0.35.html">
 <script id="install-capture">
 // Capture the browser event before the main game initializes.
 window.workshopInstallPrompt=null;
@@ -404,7 +404,7 @@ main{flex:1;min-height:0;min-width:0;display:flex;flex-direction:column;overflow
 .part .count{position:absolute;right:7px;top:5px;font-size:11px;color:var(--muted)}
 .part .preview{width:100%;height:44px;position:relative;pointer-events:none}
 .part .preview .object{cursor:inherit;--x:50%;--y:50%;transform:translate(-50%,-50%) rotate(var(--a)) scale(var(--preview-scale))}
-.part .preview .object.winch{transform:translate(calc(-50% + var(--preview-nudge-x,0px)),-50%) rotate(var(--a)) scale(var(--preview-scale))}
+.part .preview .object.winch,.part .preview .object.generator{transform:translate(calc(-50% + var(--preview-nudge-x,0px)),calc(-50% + var(--preview-nudge-y,0px))) rotate(var(--a)) scale(var(--preview-scale))}
 .part .preview .wind{display:none}
 .part-label{font-size:12px;line-height:1.1}
 @media(max-width:700px){
@@ -696,14 +696,14 @@ main{flex:1;min-height:0;min-width:0;display:flex;flex-direction:column;overflow
    <div class="settings-version-summary"><span>Current version</span><strong id="settingsVersion"></strong></div>
    <button class="run" id="settingsUpgrade" type="button" hidden>Upgrade</button>
    <p id="settingsUpgradeFeedback" class="update-feedback" role="status" aria-live="polite" hidden></p>
-   <button class="run settings-install" id="settingsInstallApp" type="button">Install app</button>
+   <button class="run settings-install" id="settingsInstallApp" type="button" hidden>Install app</button>
    <button class="settings-install" id="installBtn" type="button" aria-haspopup="dialog" title="Offline status and updates"><span id="installBtnLabel">Offline status</span><span id="offlineIndicator" class="offline-indicator" aria-live="polite"><svg id="offlineCheck" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="m4 12 5 5L20 6"/></svg><span id="offlineBadgeText">Preparing…</span></span></button>
    <div class="share-panel release-channel"><div class="settings-row"><label for="releaseChannel">Release channel</label><select id="releaseChannel" aria-label="Release channel"><option value="stable">Stable</option><option value="alpha">Alpha / testing</option></select></div><p id="channelFeedback" class="update-feedback" role="status" aria-live="polite"></p><button id="switchChannel" type="button" disabled>Switch channel</button></div>
   </section>
  </div>
 </dialog>
 <dialog class="saves-dialog" id="installDialog" aria-labelledby="installTitle">
- <div class="saves-head"><h2 id="installTitle">Install Machine Workshop ALPHA</h2><button id="closeInstall" type="button" aria-label="Close install help">✕</button></div>
+ <div class="saves-head"><h2 id="installTitle">Offline status</h2><button id="closeInstall" type="button" aria-label="Close install help">✕</button></div>
  <div class="saves-body">
   <div class="share-panel"><h3 id="offlineTitle" role="status" aria-live="polite">Preparing offline play…</h3><p id="offlineNote">Keep this page open while the game is downloaded.</p></div>
   <button class="run" id="nativeInstall" type="button" hidden>Install app</button>
@@ -753,17 +753,17 @@ const PARTS={
  splitter:{socket:true,electric:true,socketCount:3,name:'3-way socket splitter',w:122,h:42,angle:0,desc:'Plug into a source to supply three appliances or other splitters.'},
  lamp:{electric:true,name:'Lamp',w:42,h:52,angle:0,desc:'Lights only when plugged into an energized socket'},
  cat:{name:'Cat',w:62,h:39,r:23,mass:1.8,bounce:.12,dynamic:true,angle:0,desc:'Runs when bumped by a moving object'},
- rocket:{name:'Toy rocket',w:34,h:68,r:20,mass:1.4,bounce:.12,dynamic:true,angle:0,desc:'Launches in the pointed direction when struck or released by scissors'},
+ rocket:{name:'Toy rocket',w:34,h:68,r:20,mass:1.4,bounce:.12,dynamic:true,angle:0,desc:'Launches in the pointed direction when struck, released by scissors, or ignited by an attached fuse cord.'},
  scissors:{name:'Scissors',w:64,h:38,r:25,bounce:.12,angle:0,desc:'Closes when hit at the handles and cuts cables near its blades'},
  cable:{name:'Cable',w:80,h:5,angle:0,desc:'Tap two attachments or a pulley in between to connect a tensile cable'},
- fuse:{name:'Fuse cord',w:80,h:5,angle:0,desc:'Light anywhere with a candle, igniter or focused light. Sparks travel both ways; longer cords burn for longer.'},
+ fuse:{name:'Fuse cord',w:80,h:5,angle:0,desc:'Connect to a toy cannon or rocket. Light anywhere with a candle, igniter or focused light. Sparks travel both ways; longer cords burn for longer.'},
  bucket:{name:'Bucket',w:64,h:52,r:25,mass:2,bounce:.06,dynamic:true,angle:0,desc:'Catches marbles and steel balls, adding their weight'},
  cannon:{name:'Toy cannon',w:80,h:42,r:26,bounce:.15,angle:0,desc:'Light the cartoon fuse with a candle or powered igniter to launch a marble. Rotate to aim.'},
  candle:{name:'Candle',w:24,h:48,angle:0,desc:'A small cartoon flame lights nearby cannon fuses and pops balloons.'},
  igniter:{electric:true,name:'Electric igniter',w:40,h:38,angle:0,desc:'Plug into a wall socket to produce cartoon sparks that light nearby cannon fuses.'},
  boxing:{name:'Boxing glove',w:90,h:42,r:26,bounce:.12,angle:0,desc:'Bump the rear button to extend the spring glove and punch nearby objects. Rotate to aim.'},
  pulley:{name:'Pulley',w:44,h:44,r:22,bounce:.1,angle:0,desc:'Redirects a cable between weights'},
- generator:{name:'Generator',w:64,h:56,r:27,socket:true,rotary:true,driveR:16,driveX:-52,driveY:0,bounce:.12,angle:0,desc:'Connect a drive belt to the side sprocket. Plug an appliance into the socket on the right.'},
+ generator:{name:'Generator',w:64,h:56,r:27,socket:true,rotary:true,driveR:16,driveX:0,driveY:-42,bounce:.12,angle:0,desc:'Connect a drive belt to the cog above the generator housing. Plug an appliance into the socket on the housing.'},
  flashlight:{name:'Flashlight',w:72,h:34,rect:true,bounce:.1,angle:0,desc:'Battery powered. Tap its switch in build mode or drop an object onto the switch during simulation.'},
  spotlight:{name:'Spotlight',w:72,h:34,electric:true,rect:true,bounce:.1,angle:0,desc:'A wired lamp: plug into a powered socket to shine a broad beam. Rotate to aim.'},
  laser:{name:'Laser emitter',w:64,h:34,electric:true,bounce:.1,r:17,angle:0,desc:'Plug in to emit a narrow red beam. Aim at mirrors or light sensors.'},
@@ -815,6 +815,11 @@ const separateDrive=p=>PARTS[p.type].driveX!==undefined;
 const driveHub=p=>p.type==='conveyor'?localPoint(p,-partWidth(p)/2+18,0):localPoint(p,PARTS[p.type].driveX||0,PARTS[p.type].driveY||0);
 const O=(type,x,y,a=PARTS[type].angle,extra={})=>({type,x,y,a,...extra});
 const floor=()=>O('floor',450,470,0,{fixed:true});
+// Join nine elastic surfaces into a symmetric bowl, with each side aimed inward.
+function pinballBowl(){
+ const vertices=[[15,285],[82,350],[177,402],[280,431],[390,441],[510,441],[620,431],[723,402],[818,350],[885,285]];
+ return vertices.slice(1).map(([x,y],i)=>{const [u,v]=vertices[i];return O(i%2?'trampoline':'spring',(x+u)/2,(y+v)/2,Math.atan2(y-v,x-u)*180/Math.PI,{fixed:true,sizeW:Math.hypot(x-u,y-v)})});
+}
 const LEVELS=[
  {name:'First roll',mission:'Guide the red marble into the target using a ramp.',stock:{ramp:1,plank:1},fixed:[O('ball',180,65,0,{fixed:true}),floor(),O('goal',465,410,0,{fixed:true})],hint:'Put the ramp below the marble, sloping down to the right. The marble should roll off the far end.',solution:[O('ramp',235,225,30)]},
  {name:'Spring jump',mission:'Bounce the steel ball into the high target.',stock:{spring:1,plank:1,bumper:1},fixed:[O('heavy',205,90,0,{fixed:true}),floor(),O('goal',412,205,0,{fixed:true})],hint:'Place a spring beneath the falling steel ball. Tilt its upper surface down to the right to launch diagonally.',solution:[O('spring',205,387,25)]},
@@ -826,6 +831,8 @@ const LEVELS=[
  {name:'Spring punch',mission:'Punch the steel ball off its platform and into the target.',stock:{boxing:1,plank:1},fixed:[O('ball',222,60,0,{fixed:true}),O('heavy',320,182,0,{fixed:true}),O('plank',320,210,0,{fixed:true}),floor(),O('goal',490,370,0,{fixed:true})],hint:'Place the glove just to the left of the steel ball, pointing right. The dropping marble should land on the red rear button.',solution:[O('boxing',250,180,0)]},
  {name:'Spark launch',mission:'Use the switched socket to activate the electric igniter and launch a marble.',stock:{igniter:1,plank:1},fixed:[O('cannon',250,180,0,{fixed:true}),O('ball',120,65,0,{fixed:true}),O('switch',120,260,0,{fixed:true,id:'spark-socket'}),floor(),O('goal',520,240,0,{fixed:true})],hint:'Place the igniter near the cannon’s little fuse and connect its plug to the switched socket. The marble activates the socket.',solution:[O('igniter',204,174,0,{powerTo:'spark-socket'})]},
  {name:'Fuse relay',mission:'Connect a fuse cord between the candle and the cartoon cannon.',stock:{fuse:1},fixed:[O('candle',90,270,0,{fixed:true,id:'relay-candle'}),O('cannon',250,180,0,{fixed:true,id:'relay-cannon'}),floor(),O('goal',520,240,0,{fixed:true})],hint:'Choose Fuse cord, tap the candle, then tap the cannon. Watch the spark travel along the cord when you run the machine.',solution:[O('fuse',0,0,0,{nodes:[{id:'relay-candle'},{id:'relay-cannon'}]})]},
+ {name:'Pinball playground',mission:'Keep the marble bouncing inside the spring-and-trampoline bowl and guide it to the high target.',stock:{bumper:2,spring:1,trampoline:1,plank:1},fixed:[O('ball',230,40,0,{fixed:true}),O('pipe',230,120,90,{fixed:true}),O('bumper',209,260,0,{fixed:true}),O('bumper',325,100,0,{fixed:true}),O('bumper',720,155,0,{fixed:true}),O('curvedpipe',815,140,0,{fixed:true}),floor(),...pinballBowl(),O('goal',450,60,0,{fixed:true})],hint:'The angled bowl keeps sending the marble toward the middle. Add a bumper below the upper-left bumper and just right of the first bumper to redirect the marble toward the high target.',solution:[O('bumper',330,235,0)]},
+ {name:'Domino cascade',mission:'Fill the missing gaps in a long domino chain to turn on the lamp.',stock:{domino:2},fixed:[O('ball',75,250,0,{fixed:true}),O('ramp',90,370,30,{fixed:true,sizeW:120}),floor(),...Array.from({length:16},(_,i)=>i).filter(i=>i!==5&&i!==10).map(i=>O('domino',155+i*40,430,0,{fixed:true})),O('switch',780,445,0,{fixed:true,id:'domino-socket'}),O('lamp',810,195,0,{fixed:true,id:'domino-lamp',objective:true,powerTo:'domino-socket'})],hint:'Two dominoes are missing. Place one upright in each gap, lining up its bottom edge with the others. The marble starts the chain, and the last domino switches on the lamp.',solution:[O('domino',355,430,0),O('domino',555,430,0)]},
  {name:'Free build',mission:'Invent a machine with unlimited parts. There is no required target.',stock:null,fixed:[floor()],hint:'Try a chain of dominoes, a conveyor, or a switched socket and a lamp. You can use as many pieces as you like.',solution:[]}
 ];
 const AUDIO_KEY='cw-dev-audio-v1',AUDIO_DEFAULTS={music:.35,fx:.75,muted:false};
@@ -839,6 +846,7 @@ function queueFx(world,type,volume=1,key=type,cooldown=.08){
  if(world.audioEvents.length<64)world.audioEvents.push({type,volume:Math.max(0,Math.min(1,volume))});
 }
 function impactFx(world,a,b,speed){const metal=a.type==='heavy'?a:b?.type==='heavy'?b:null;if(metal&&speed>45)queueFx(world,'metal',Math.min(1,.18+speed/360),'metal:'+metal.id,.10)}
+function bounceFx(world,b,p,speed){queueFx(world,p.type,Math.min(.9,.25+speed/650),p.type+':'+p.id+':'+b.id,.14)}
 function targetFx(world){if(!world.successQueued){world.successQueued=true;queueFx(world,'success',1,'success',0)}}
 function switchFx(world,p){queueFx(world,'switch',.85,'switch:'+p.id,.12)}
 function initWorld(parts){
@@ -1023,7 +1031,7 @@ function collideRect(b,p,dt=DT,world=null){
 }
 function massOf(p){return PARTS[p.type].mass+(p.loadMass||0)}
 function activate(p,dir=1){if(p.type==='cat'){p.active=true;p.runDir=dir<0?-1:1}if(p.type==='rocket'&&!p.active){p.active=true;p.thrust=2.1}}
-function sparkPort(p){return p.type==='cannon'?localPoint(p,-43,-16):['candle','igniter'].includes(p.type)?localPoint(p,0,-PARTS[p.type].h/2+7):{x:p.x,y:p.y}}
+function sparkPort(p){return p.type==='cannon'?localPoint(p,-43,-16):p.type==='rocket'?localPoint(p,0,30):['candle','igniter'].includes(p.type)?localPoint(p,0,-PARTS[p.type].h/2+7):{x:p.x,y:p.y}}
 function cablePoints(c,list){return (c.nodes||[]).map(n=>{const p=n.id!==undefined?list.find(q=>q.id===n.id):null;if(!p)return n;const anchor=c.type==='drivebelt'?driveHub(p):c.type==='fuse'?sparkPort(p):{x:p.x,y:p.y-(p.type==='bucket'?26:0)};return {...anchor,body:p}}).filter(n=>Number.isFinite(n.x)&&Number.isFinite(n.y))}
 
 // Display-only rope routing. The constraint solver still uses the saved node centers.
@@ -1165,6 +1173,8 @@ function collideSegment(b,p,dt,override=null,world=null){
  b.x+=nx*penetration;b.y+=ny*penetration;
  const vn=b.vx*nx+b.vy*ny;
  const top=nx*ty-ny*tx>.55;impactFx(world,b,p,-vn);
+ if(p.type==='spring'&&top&&vn<-25)bounceFx(world,b,p,-vn);
+ if(p.type==='trampoline'&&vn<-35)bounceFx(world,b,p,-vn);
  if(p.type==='switch'&&top&&vn<0&&!p.active){p.active=true;switchFx(world,p)}
  if(pd.pivot&&top){p.omega+=clamp(along/(pd.w/2+2.5),-1,1)*bd.mass*190*dt;if(vn<-40)p.omega+=clamp(along/(pd.w/2+2.5),-1,1)*Math.min(Math.abs(vn)*.085,45)}
  if(p.type==='domino'&&Math.abs(along)>3&&Math.abs(vn)>12&&!p.fallDir){
@@ -1215,6 +1225,7 @@ function collideCircle(b,p,otherDynamic,world=null){
  if(otherDynamic){p.x-=nx*depth*invB/inv;p.y-=ny*depth*invB/inv}
  const vn=(b.vx-(p.vx||0))*nx+(b.vy-(p.vy||0))*ny;impactFx(world,b,p,-vn);
  if(vn>=0)return;
+ if(p.type==='bumper'&&vn<-35)bounceFx(world,b,p,-vn);
  if(otherDynamic&&-vn>42){activate(b,nx);activate(p,-nx)}
  const e=Math.max(bd.bounce,pd.bounce),j=-(1+e)*vn/inv;
  b.vx+=j*nx*invA;b.vy+=j*ny*invA;
@@ -1302,6 +1313,8 @@ function stepWorld(world,dt=DT){
   }
  }
  const sparkSignals=advanceFuses(world,fuses,ignition,dt);
+ // Only a burned fuse endpoint actually attached to a toy rocket triggers its launch.
+ for(const signal of sparkSignals)if(signal.body?.type==='rocket')activate(signal.body);
  // Cartoon fuse contact is a game-only trigger and starts a short animation.
  for(const p of launchers)if(p.type==='cannon'&&!p.active){
   const fuse=localPoint(p,-43,-16);
@@ -1396,7 +1409,7 @@ function validateSave(save){
 }
 /* Portable machine snapshots. Only build data is shared, not storage IDs,
    progress, preferences, timestamps or other saved machines. */
-const SHARE_BASE='https://gvitzi.github.io/machine-workshop/dev/machine-workshop-v0.33.html';
+const SHARE_BASE='https://gvitzi.github.io/machine-workshop/dev/machine-workshop-v0.35.html';
 const SHARE_PREFIX='#machine=',SHARE_MAX=500000,SHARE_PART_MAX=2000;
 function packShare(save){
  const checked=validateSave(save),list=checked.parts,ids=new Map(list.map((p,i)=>[p.id,i+1]));
@@ -1549,7 +1562,7 @@ V('fuse',(w)=>P('M2 2.5 H'+(w-2),'none','fuse-edge',5)+P('M2 2.5 H'+(w-2),'none'
 V('gear',()=>G('gear',sprocket(29,29,28)),(svg,p)=>turn(svg,'gear',p.spin||0,29,29));
 
 // items/generator.js
-V('generator',()=>metalCase(64,56)+R(7,9,18,35,'heavy','metal-edge',3)+repeat(5,i=>P('M10 '+(13+i*6)+' H22','none','metal-glint',2))+G('status',C(16,49,3,'success','metal-edge',1))+R(32,11,26,34,'metal-glint','metal-edge',5),(svg,p)=>show(svg,'status',p.active));
+V('generator',()=>R(2,5,60,46,'metal','metal-edge',5,2)+P('M7 9 H57','none','metal-glint',2)+R(8,13,19,23,'heavy','metal-edge',3)+repeat(4,i=>P('M11 '+(17+i*5)+' H24','none','metal-glint',1.8))+C(17,43,3,'metal-edge','metal-edge',1)+G('status',C(17,43,3,'success','metal-edge',1))+R(31,11,30,34,'metal-glint','metal-edge',4),(svg,p)=>show(svg,'status',p.active));
 
 // items/goal.js
 V('goal',()=>`<circle cx="39" cy="39" r="36" fill="var(--goal)" fill-opacity=".14" stroke="var(--goal-edge)" stroke-width="2.5" stroke-dasharray="7 4"/>`+C(39,39,16,'goal','goal-edge',2)+G('hit',C(39,39,16,'success','success',2)),(svg,p)=>show(svg,'hit',p.hit));
@@ -1594,7 +1607,7 @@ V('pulley',()=>C(22,22,21,'metal','metal-edge',2)+C(22,22,16,'cable-edge','metal
 V('ramp',(w)=>R(1,1,w-2,10,'wood','wood-edge',2)+P('M5 3 H'+(w-5),'none','wood-glint',1.3)+P('M5 8 H'+(w-5),'none','wood-edge',.7)+C(6,6,1.5,'wood-edge','wood-edge',0)+C(w-6,6,1.5,'wood-edge','wood-edge',0));
 
 // items/rocket.js
-V('rocket',()=>P('M17 1 Q30 16 27 49 L33 63 L23 59 L17 67 L11 59 L1 63 L7 49 Q4 16 17 1Z','rocket','rocket-edge',1.8)+P('M17 5 Q9 20 10 39','none','red-glint',2.5)+C(17,25,7,'metal-glint','rocket-edge',1.8)+P('M11 52 H23','none','rocket-edge',2));
+V('rocket',()=>P('M17 1 Q30 16 27 49 L33 63 L23 59 L17 67 L11 59 L1 63 L7 49 Q4 16 17 1Z','rocket','rocket-edge',1.8)+P('M17 5 Q9 20 10 39','none','red-glint',2.5)+C(17,25,7,'metal-glint','rocket-edge',1.8)+P('M11 52 H23','none','rocket-edge',2)+C(17,64,3,'fuse-cord','fuse-edge',1.2));
 
 // items/scissors.js
 // Each blade and finger loop is one rotating half around the same pivot.
@@ -1752,10 +1765,11 @@ function updateGeometry(el,p,preview=false){
  if(p.type==='flashlight'){el.querySelector('.flashlight-switch')?.setAttribute('aria-pressed',String(!!p.switchOn))}
 
  for(const handle of el.querySelectorAll('.length-handle'))handle.setAttribute('aria-valuenow',String(Math.round(d.w)));
- if(preview&&p.type==='winch'){
-  // Center the complete side-by-side assembly in the inventory tile.
-  const left=Math.min(-d.w/2,d.driveX-driveRadius(p)),right=Math.max(d.w/2,d.driveX+driveRadius(p)),scale=Math.min(.82,68/(right-left),40/d.h);
-  s.setProperty('--preview-scale',scale);s.setProperty('--preview-nudge-x',(-(left+right)/2*scale)+'px');
+ if(preview&&['winch','generator'].includes(p.type)){
+  // Center the complete assembly, including an offset horizontal or vertical sprocket.
+  const r=driveRadius(p),left=Math.min(-d.w/2,d.driveX-r),right=Math.max(d.w/2,d.driveX+r),
+   top=Math.min(-d.h/2,d.driveY-r),bottom=Math.max(d.h/2,d.driveY+r),scale=Math.min(.82,68/(right-left),40/(bottom-top));
+  s.setProperty('--preview-scale',scale);s.setProperty('--preview-nudge-x',(-(left+right)/2*scale)+'px');s.setProperty('--preview-nudge-y',(-(top+bottom)/2*scale)+'px');
  }
  else if(preview){const w=p.type==='lens'?100:separateDrive(p)?Math.max(d.w,2*(Math.abs(d.driveX)+driveRadius(p))):d.w,h=p.type==='lens'?110:separateDrive(p)?Math.max(d.h,2*(Math.abs(d.driveY)+driveRadius(p))):d.h;s.setProperty('--preview-scale',Math.min(.82,68/w,40/h))}
  else{s.setProperty('--x',p.x+'px');s.setProperty('--y',p.y+'px')}
@@ -2045,8 +2059,26 @@ function enableAudio(){
   if(gameAudio.state==='suspended')gameAudio.resume().catch(()=>{});
  }catch{}
 }
+// Short synthetic mechanical impacts, routed through the existing FX volume/mute bus.
+const BOUNCE_TONES={
+ trampoline:[['sine',160,76,.18,.36],['triangle',285,125,.09,.09]],
+ spring:[['triangle',420,150,.22,.25],['sine',810,320,.12,.12]],
+ bumper:[['sine',230,95,.09,.35],['triangle',620,210,.055,.12]]
+};
+function playBounceTone(type,volume){
+ const time=gameAudio.currentTime,variation=.94+Math.random()*.12;
+ for(const [wave,start,end,duration,level] of BOUNCE_TONES[type]){
+  const o=gameAudio.createOscillator(),g=gameAudio.createGain();
+  o.type=wave;o.frequency.setValueAtTime(start*variation,time);o.frequency.exponentialRampToValueAtTime(end*variation,time+duration);
+  g.gain.setValueAtTime(.001,time);g.gain.linearRampToValueAtTime(Math.max(.001,level*volume),time+.006);
+  g.gain.exponentialRampToValueAtTime(.001,time+duration);
+  o.connect(g).connect(fxBus);o.onended=()=>{o.disconnect();g.disconnect()};o.start(time);o.stop(time+duration+.01);
+ }
+}
 function playFx(type,volume=1){
- if(!gameAudio||gameAudio.state!=='running'||audioPrefs.muted||audioPrefs.fx===0||!audioBuffers.has(type))return;
+ if(!gameAudio||gameAudio.state!=='running'||audioPrefs.muted||audioPrefs.fx===0)return;
+ if(Object.hasOwn(BOUNCE_TONES,type)){playBounceTone(type,clamp(volume,0,1));return}
+ if(!audioBuffers.has(type))return;
  const source=gameAudio.createBufferSource(),g=gameAudio.createGain();source.buffer=audioBuffers.get(type);
  if(type==='metal')source.playbackRate.value=.94+Math.random()*.12;
  g.gain.value=clamp(volume,0,1);source.connect(g).connect(fxBus);source.onended=()=>{source.disconnect();g.disconnect()};source.start();
@@ -2109,7 +2141,7 @@ function loadLevel(i,savedParts=null){
 }
 function remember(){history.push(copyBuild(parts));if(history.length>60)history.shift()}
 function undo(){if(mode!=='build'||!history.length)return;cancelEditGestures();parts=history.pop();selected=null;placing=null;cableDraft=[];sync()}
-function choose(type){if(mode!=='build'||counts(type)<=0)return;cancelEditGestures();placing=placing===type?null:type;cableDraft=[];selected=null;sync();if(placing&&narrowScreen())setSidebarCollapsed(true,false);$('hint').textContent=placing==='drivebelt'?'Drive belt: tap the hubs of two rotating parts.':placing==='fuse'?'Fuse cord: tap a candle, igniter or free endpoint, then tap the cannon or another endpoint.':placing==='cable'?'Cable: tap a part or empty anchor, then optional pulleys, then the other endpoint.':placing?'Place the '+PARTS[placing].name.toLowerCase()+' anywhere on the board.':'Choose a part to place.'}
+function choose(type){if(mode!=='build'||counts(type)<=0)return;cancelEditGestures();placing=placing===type?null:type;cableDraft=[];selected=null;sync();if(placing&&narrowScreen())setSidebarCollapsed(true,false);$('hint').textContent=placing==='drivebelt'?'Drive belt: tap the hubs of two rotating parts.':placing==='fuse'?'Fuse cord: tap a candle, igniter or free endpoint, then tap the cannon, rocket or another endpoint.':placing==='cable'?'Cable: tap a part or empty anchor, then optional pulleys, then the other endpoint.':placing?'Place the '+PARTS[placing].name.toLowerCase()+' anywhere on the board.':'Choose a part to place.'}
 function point(e){const r=stage.getBoundingClientRect();return {x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
 // Forgiving touch hit-testing: use the visible rotated geometry and a
 // screen-space margin, so a thin ramp is still easy to select with a finger.
@@ -2138,7 +2170,7 @@ function cableNode(pos,list=parts){
 }
 function fuseNode(pos,list=parts,excludeId=null){
  let nearest=null,best=30;
- for(const p of list)if(['candle','igniter','cannon','pulley'].includes(p.type)){const q=sparkPort(p),d=Math.min(Math.hypot(pos.x-q.x,pos.y-q.y),Math.hypot(pos.x-p.x,pos.y-p.y));if(d<best){best=d;nearest={id:p.id}}}
+ for(const p of list)if(['candle','igniter','cannon','rocket','pulley'].includes(p.type)){const q=sparkPort(p),d=Math.min(Math.hypot(pos.x-q.x,pos.y-q.y),Math.hypot(pos.x-p.x,pos.y-p.y));if(d<best){best=d;nearest={id:p.id}}}
  if(nearest)return nearest;
  for(const c of list.filter(p=>p.type==='fuse'&&p.id!==excludeId)){const pts=cablePoints(c,list);for(const pt of [pts[0],pts.at(-1)])if(pt){const d=Math.hypot(pos.x-pt.x,pos.y-pt.y);if(d<best){best=d;nearest=pt.body?{id:pt.body.id}:{x:pt.x,y:pt.y}}}}
  return nearest||{x:pos.x,y:pos.y};
@@ -2525,7 +2557,7 @@ window.addEventListener('keydown',e=>{
 });
 /* Installable offline shell. The game itself remains a standalone HTML file.
    For every new release, update APP_HTML and the service-worker precache version. */
-const APP_HTML='machine-workshop-v0.33.html';
+const APP_HTML='machine-workshop-v0.35.html';
 const OFFLINE_FILES=[APP_HTML,'manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png',...Object.values(AUDIO_FILES).map(f=>'audio/'+f)];
 function releaseVersion(name){
  const match=String(name).match(/^machine-workshop-v(\d+(?:\.\d+)+)\.html$/);return match?match[1].split('.').map(Number):null;
@@ -2617,11 +2649,10 @@ function setOfflineStatus(title,note,ready=false,summary='Not ready'){
 }
 function updateInstallUI(){
  const installed=appIsInstalled(),button=$('settingsInstallApp');
- button.textContent=installed?'App installed':'Install app';button.disabled=installed||installInProgress;
- $('nativeInstall').hidden=installed||!installPrompt;
- $('nativeInstall').disabled=installInProgress;
+ const canInstall=!installed&&!installInProgress&&typeof installPrompt?.prompt==='function';
+ for(const control of [button,$('nativeInstall')]){control.hidden=!canInstall;control.disabled=!canInstall}
  const android=/Android/i.test(navigator.userAgent),ios=/iPad|iPhone|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
- $('installInstructions').textContent=installed?'Machine Workshop is installed. Open it from your home screen.':installPrompt?'Choose Install app to add Machine Workshop to your device.':!window.isSecureContext?'Open the official HTTPS game link in your browser to install.':ios?'In Safari, tap Share, then Add to Home Screen. Enable Open as Web App if offered.':android?'Open the game directly in Chrome (not an in-app or private tab). Tap the game and keep it open for a short while. Then try Install app again, or use Chrome’s ⋮ menu → Add to Home screen → Install. If the app is already installed, open it from your app launcher.':'If your browser does not show an install prompt, use its menu to install the site as an app. Chrome may need a little time after your first visit.';
+ $('installInstructions').textContent=installed?'Machine Workshop is installed. Open it from your home screen.':installPrompt?'Choose Install app to add Machine Workshop to your device.':!window.isSecureContext?'Open the official HTTPS game link in your browser to install.':ios?'In Safari, tap Share, then Add to Home Screen. Enable Open as Web App if offered.':android?'Open the game directly in Chrome (not an in-app or private tab). Tap the game and keep it open for a short while. If installation becomes available, the Install app button will appear. You can also check Chrome’s ⋮ menu → Add to Home screen → Install. If the app is already installed, open it from your app launcher.':'If your browser does not show an install prompt, use its menu to install the site as an app. Chrome may need a little time after your first visit.';
 }
 function openInstallDialog(origin){
  if(mode==='running')run();
@@ -2629,9 +2660,8 @@ function openInstallDialog(origin){
  if(!installDialog.open)installDialog.showModal();
 }
 async function requestAppInstall(origin){
- if(appIsInstalled()||installInProgress)return;
- if(!installPrompt){openInstallDialog(origin);return}
- const prompt=installPrompt;installPrompt=null;window.workshopInstallPrompt=null;installInProgress=true;
+ if(appIsInstalled()||installInProgress||typeof installPrompt?.prompt!=='function')return;
+ const prompt=installPrompt;installPrompt=null;window.workshopInstallPrompt=null;installInProgress=true;updateInstallUI();
  try{await prompt.prompt();await prompt.userChoice}catch{openInstallDialog(origin)}
  finally{installInProgress=false;updateInstallUI();checkOfflineReady()}
 }
@@ -2713,7 +2743,7 @@ $('settingsInstallApp').onclick=()=>requestAppInstall($('settingsInstallApp'));
 $('nativeInstall').onclick=()=>requestAppInstall($('nativeInstall'));
 $('installBtn').onclick=()=>openInstallDialog($('installBtn'));
 $('closeInstall').onclick=()=>installDialog.close();
-installDialog.addEventListener('close',()=>{if(installOrigin&&!installOrigin.disabled)installOrigin.focus();else $('installBtn').focus()});
+installDialog.addEventListener('close',()=>{if(installOrigin&&!installOrigin.disabled&&!installOrigin.hidden)installOrigin.focus();else $('installBtn').focus()});
 initAudioControls();initReleaseChannel();initSettingsTabs(checkVersionUpgrade);updateInstallUI();prepareOffline();
 loadLevel(LEVELS.findIndex(l=>l.stock===null));resize();requestAnimationFrame(loop);receiveSharedLink();
 // Small test surface: deterministic physics and level data, independent of DOM.
